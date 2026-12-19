@@ -211,7 +211,7 @@ fun CrimsonReelRoot(
             navController.navigate(route) {
                 popUpTo(Routes.LIBRARY) { saveState = true }
                 launchSingleTop = true
-                restoreState = true
+                restoreState = route != Routes.SETTINGS
             }
         }
     }
@@ -260,7 +260,7 @@ fun CrimsonReelRoot(
         navController.navigate(route) {
             popUpTo(Routes.LIBRARY) { saveState = true }
             launchSingleTop = true
-            restoreState = true
+            restoreState = route != Routes.SETTINGS
         }
     }
 

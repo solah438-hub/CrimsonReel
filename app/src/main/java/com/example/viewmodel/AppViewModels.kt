@@ -643,7 +643,7 @@ class SettingsViewModel(
     fun refreshStorageStats() {
         viewModelScope.launch(Dispatchers.IO) {
             _cacheBytes.value = cacheManager.getCacheSizeBytes()
-            _downloadsBytes.value = ytDlpManager.getDownloadedSizeBytes()
+            _downloadsBytes.value = ytDlpManager.getDownloadedSizeBytes() + mediaRepo.treeDownloadBytes()
         }
     }
 

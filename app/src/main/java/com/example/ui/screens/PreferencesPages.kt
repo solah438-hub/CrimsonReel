@@ -49,7 +49,7 @@ fun SettingsHeading(page: String, back: () -> Unit) {
 
 @Composable
 fun SettingsHome(open: (String) -> Unit) {
-    var search by rememberSaveable { mutableStateOf("") }
+    var search by remember { mutableStateOf("") }
     Column(verticalArrangement = Arrangement.spacedBy(15.dp)) {
         OutlinedTextField(value = search, onValueChange = { search = it }, singleLine = true,
             modifier = Modifier.fillMaxWidth(), shape = CircleShape,

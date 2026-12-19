@@ -9,7 +9,6 @@
 
     <!-- Library -->
     <string name="library_title">CrimsonReel</string>
-    <string name="library_subtitle">Private offline cinema</string>
     <string name="library_search_hint">Search videos or sources…</string>
     <string name="library_continue_watching">Continue Watching</string>
     <string name="library_resume">Resume</string>

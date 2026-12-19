@@ -4,7 +4,6 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.*
 import androidx.compose.animation.core.tween
@@ -92,7 +91,7 @@ fun SettingsScreen(
     var resetTapCount by remember { mutableIntStateOf(0) }
     val navBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
-    var page by rememberSaveable { mutableStateOf("") }
+    var page by remember { mutableStateOf("") }
     val app = com.example.reelApp()
     val options = app.options
     BackHandler(page.isNotEmpty()) { page = "" }

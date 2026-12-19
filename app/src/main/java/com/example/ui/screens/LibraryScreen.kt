@@ -266,11 +266,6 @@ fun LibraryScreen(
                             style = MaterialTheme.typography.displaySmall,
                             color = MaterialTheme.colorScheme.onBackground
                         )
-                        Text(
-                            text = stringResource(R.string.library_subtitle),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
                     }
                     AnimatedIconButton(
                         onClick = { if (showSearchBar) closeSearch() else showSearchBar = true },

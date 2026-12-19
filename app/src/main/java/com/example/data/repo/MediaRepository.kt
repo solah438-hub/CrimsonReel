@@ -16,6 +16,8 @@ class MediaRepository(
     private val playlistDao: PlaylistDao,
     private val downloadJobDao: DownloadJobDao
 ) {
+    suspend fun treeDownloadBytes() = videoDao.treeDownloadBytes()
+
     val allVideos: Flow<List<VideoItem>> = videoDao.observeAll()
     val lastActiveVideo: Flow<VideoItem?> = videoDao.observeLastActive()
     val allDownloads: Flow<List<DownloadJob>> = downloadJobDao.observeAll()

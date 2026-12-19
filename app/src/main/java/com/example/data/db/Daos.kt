@@ -10,6 +10,9 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface VideoDao {
+    @Query("SELECT COALESCE(SUM(fileSizeBytes), 0) FROM videos WHERE sourceType = 'DOWNLOADED' AND uriString LIKE 'content://%'")
+    suspend fun treeDownloadBytes(): Long
+
     @Query("UPDATE videos SET favorite = :enabled WHERE id IN (:ids)")
     suspend fun favorites(ids: List<Long>, enabled: Boolean)
 

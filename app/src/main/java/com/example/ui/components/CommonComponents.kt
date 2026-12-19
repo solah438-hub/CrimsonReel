@@ -138,8 +138,9 @@ fun VideoLibraryCard(
     }
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
+    val reduced = com.example.reelApp().options.reduced == 1
     val scale = animateFloatAsState(
-        if (pressed) 0.975f else 1f,
+        if (pressed && !reduced) 0.975f else 1f,
         if (pressed) tween(80) else spring(dampingRatio = 0.8f, stiffness = 640f),
         label = "Card pressure"
     )

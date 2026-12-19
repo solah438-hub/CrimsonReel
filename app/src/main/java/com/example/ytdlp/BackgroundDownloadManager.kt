@@ -36,6 +36,7 @@ class BackgroundDownloadManager(
     private val activeJobs = ConcurrentHashMap<Long, Job>()
     private val network = appContext.getSystemService(ConnectivityManager::class.java)
     private val options get() = (appContext as com.example.CrimsonReelApp).options
+    private val retries = mutableMapOf<Long, Int>()
     private val pending = setOf("QUEUED", "WAITING", "DOWNLOADING", "RESOLVING")
 
     fun monitor() {
@@ -69,6 +70,7 @@ class BackgroundDownloadManager(
     private fun process(row: DownloadJob) = "crimson_dl_"+row.id+"_"+row.createdAt
 
     private suspend fun stopLocked(row: DownloadJob, status: String) {
+        retries.remove(row.id)
         val worker = activeJobs.remove(row.id)
         worker?.cancel()
         repository.updateDownloadJob(row.id, status, row.progressPercent)
@@ -220,6 +222,7 @@ class BackgroundDownloadManager(
                 lock.withLock {
                     if (activeJobs[jobId] !== owner) return@withLock
                     result.onSuccess { file: File ->
+                        retries.remove(jobId)
                         val uri = publishDownload(appContext, file, options.folder)
                         val uriStr = uri.toString()
                         val meta = VideoMetadataHelper.extractLocalMetadata(appContext, uri, uriStr)
@@ -257,9 +260,21 @@ class BackgroundDownloadManager(
                         )
                     }.onFailure { err ->
                         val current = repository.getDownloadJob(jobId)
+                        val attempt = retries[jobId] ?: 0
+                        val temporary = listOf("connection", "timed out", "network", "temporary failure", "incomplete read", "http error 50")
+                            .any { err.message.orEmpty().contains(it, true) }
                         if (!allowed()) {
                             repository.updateDownloadJob(jobId, "WAITING", current?.progressPercent ?: 0f)
+                        } else if (temporary && attempt < 3) {
+                            retries[jobId] = attempt + 1
+                            repository.updateDownloadJob(jobId, "WAITING", current?.progressPercent ?: 0f,
+                                errorMessage = "Connection interrupted · retry " + (attempt + 1) + " of 3")
+                            scope.launch {
+                                delay(10000L shl attempt)
+                                reconcile()
+                            }
                         } else if (current?.status != DownloadStatus.CANCELLED.name) {
+                            retries.remove(jobId)
                             val errorMsg = err.message ?: "Download failed."
                             repository.updateDownloadJob(
                                 id = jobId,

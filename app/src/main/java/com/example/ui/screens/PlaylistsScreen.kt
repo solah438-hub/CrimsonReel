@@ -99,11 +99,6 @@ fun PlaylistsScreen(
                         style = MaterialTheme.typography.displaySmall,
                         color = MaterialTheme.colorScheme.onBackground
                     )
-                    Text(
-                        text = "Organize videos and play them in order",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
                 }
             }
 
@@ -160,7 +155,7 @@ fun PlaylistsScreen(
                     key = { it.playlist.id }
                 ) { summary ->
                     PlaylistSummaryCard(
-                        modifier = Modifier.animateItem(),
+                        modifier = if (com.example.reelApp().options.reduced == 1) Modifier else Modifier.animateItem(),
                         summary = summary,
                         onClick = { onOpenPlaylist(summary.playlist.id) },
                         onDelete = { pendingDelete = summary.playlist.id }
@@ -321,11 +316,6 @@ fun PlaylistDetailScreen(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
-                Text(
-                    text = "${videos.size} clip${if (videos.size == 1) "" else "s"} • Sequential playback",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
             }
             AnimatedIconButton(
                 onClick = { showAddSheet = true },
@@ -415,7 +405,7 @@ fun PlaylistDetailScreen(
                         shape = RoundedCornerShape(14.dp),
                         color = MaterialTheme.colorScheme.surfaceContainerLow,
                         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-                        modifier = Modifier.fillMaxWidth().animateItem(
+                        modifier = if (com.example.reelApp().options.reduced == 1) Modifier.fillMaxWidth() else Modifier.fillMaxWidth().animateItem(
                             placementSpec = androidx.compose.animation.core.spring(
                                 dampingRatio = 0.88f, stiffness = 460f
                             )

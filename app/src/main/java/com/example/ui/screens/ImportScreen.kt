@@ -145,11 +145,6 @@ fun ImportScreen(
                     style = MaterialTheme.typography.displaySmall,
                     color = MaterialTheme.colorScheme.onBackground
                 )
-                Text(
-                    text = "Paste or share a Facebook or TikTok video link",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
             }
         }
 
@@ -408,7 +403,7 @@ fun ImportScreen(
             ) { job ->
                 DownloadJobCard(
                     job = job,
-                    modifier = Modifier.animateItem(),
+                    modifier = if (options.reduced == 1) Modifier else Modifier.animateItem(),
                     onCancel = { onCancelDownload(job.id) },
                     onRetry = { onRetryDownload(job) },
                     onShare = { onShareDownload(job) },
@@ -660,7 +655,7 @@ private fun DownloadJobCard(
                     Spacer(Modifier.height(2.dp))
                     val statusText = when (job.status) {
                         "PAUSED" -> "Paused · " + job.progressPercent.toInt() + "%"
-                        "WAITING" -> if (app.options.wifi == 1) "Waiting for Wi-Fi" else "Waiting for internet"
+                        "WAITING" -> job.errorMessage ?: if (app.options.wifi == 1) "Waiting for Wi-Fi" else "Waiting for internet"
                         DownloadStatus.QUEUED.name -> "Queued • ${job.qualityLabel}"
                         DownloadStatus.DOWNLOADING.name -> buildString {
                             append("${job.progressPercent.toInt()}%")

@@ -848,15 +848,6 @@ fun PlayerScreen(
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
-                            Text(
-                                text = buildString {
-                                    uiState.activePlaylistName?.let { append("$it • ") }
-                                    append("${uiState.currentIndex + 1}/${uiState.queue.size.coerceAtLeast(1)}")
-                                    if (uiState.isCurrentRemote) append(" • Cached Stream")
-                                },
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
                         }
 
                         // Speed Picker
