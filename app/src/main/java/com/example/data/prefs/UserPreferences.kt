@@ -11,12 +11,17 @@ import kotlinx.coroutines.flow.map
 
 private val Context.crimsonDataStore by preferencesDataStore(name = "crimson_reel_prefs")
 
+// Before 1.1.2 the vertical switch was the only persisted seek preference.
+internal fun savedSwipeSeek(enabled: Boolean?, legacyVertical: Boolean?): Boolean =
+    enabled ?: legacyVertical ?: false
+
 data class UserPreferences(
     val autoPlayNext: Boolean = true,
     val defaultSpeed: Float = 1.0f,
     val doubleTapSeekSeconds: Int = 10,
     val holdFor2xSpeed: Boolean = true,
     val brightnessVolumeGestures: Boolean = true,
+    val swipeSeekEnabled: Boolean = false,
     val verticalSwipeSeekDefault: Boolean = false,
     val hardwareDecodingPriority: Boolean = true,
     val cacheLimitMb: Int = 512,
@@ -34,6 +39,7 @@ class UserPreferencesRepository(private val context: Context) {
         val DOUBLE_TAP_SEEK = intPreferencesKey("double_tap_seek")
         val HOLD_FOR_2X = booleanPreferencesKey("hold_for_2x")
         val BV_GESTURES = booleanPreferencesKey("bv_gestures")
+        val SWIPE_SEEK = booleanPreferencesKey("swipe_seek")
         val VSEEK_DEFAULT = booleanPreferencesKey("vseek_default")
         val HW_DECODING = booleanPreferencesKey("hw_decoding")
         val CACHE_LIMIT_MB = intPreferencesKey("cache_limit_mb")
@@ -51,6 +57,7 @@ class UserPreferencesRepository(private val context: Context) {
             doubleTapSeekSeconds = prefs[Keys.DOUBLE_TAP_SEEK] ?: 10,
             holdFor2xSpeed = prefs[Keys.HOLD_FOR_2X] ?: true,
             brightnessVolumeGestures = prefs[Keys.BV_GESTURES] ?: true,
+            swipeSeekEnabled = savedSwipeSeek(prefs[Keys.SWIPE_SEEK], prefs[Keys.VSEEK_DEFAULT]),
             verticalSwipeSeekDefault = prefs[Keys.VSEEK_DEFAULT] ?: false,
             hardwareDecodingPriority = prefs[Keys.HW_DECODING] ?: true,
             cacheLimitMb = prefs[Keys.CACHE_LIMIT_MB] ?: 512,
@@ -80,6 +87,10 @@ class UserPreferencesRepository(private val context: Context) {
 
     suspend fun setBrightnessVolumeGestures(enabled: Boolean) {
         context.crimsonDataStore.edit { it[Keys.BV_GESTURES] = enabled }
+    }
+
+    suspend fun setSwipeSeekEnabled(enabled: Boolean) {
+        context.crimsonDataStore.edit { it[Keys.SWIPE_SEEK] = enabled }
     }
 
     suspend fun setVerticalSwipeSeekDefault(enabled: Boolean) {

@@ -160,6 +160,8 @@ fun PlayerScreen(
     playerController: PlayerController,
     prefs: UserPreferences,
     onClose: () -> Unit,
+    onSwipeSeekChanged: (Boolean) -> Unit,
+    onVerticalSeekChanged: (Boolean) -> Unit,
     onVolumeBoostChanged: (Int) -> Unit = {},
     onAudioSyncChanged: (Int) -> Unit = {},
     modifier: Modifier = Modifier
@@ -303,8 +305,8 @@ fun PlayerScreen(
             .onSizeChanged { containerSize = it }
             .pointerInput(
                 uiState.isControlsLocked,
-                uiState.swipeGesturesEnabled,
-                uiState.verticalSeekMode,
+                prefs.swipeSeekEnabled,
+                prefs.verticalSwipeSeekDefault,
                 uiState.durationMs,
                 prefs.brightnessVolumeGestures,
                 prefs.holdFor2xSpeed,
@@ -385,10 +387,10 @@ fun PlayerScreen(
                                                 hudVolume = initialVolume
                                                 DragMode.VOLUME
                                             }
-                                            // Seek swipes are strictly gated by swipeGesturesEnabled
-                                            !uiState.swipeGesturesEnabled -> DragMode.NONE
+                                            // Volume and brightness remain independent of swipe seeking.
+                                            !prefs.swipeSeekEnabled -> DragMode.NONE
                                             isHorizontal -> DragMode.SEEK
-                                            uiState.verticalSeekMode && isVertical -> DragMode.SEEK
+                                            prefs.verticalSwipeSeekDefault && isVertical -> DragMode.SEEK
                                             else -> DragMode.NONE
                                         }
                                         if (mode != DragMode.NONE) {
@@ -431,7 +433,7 @@ fun PlayerScreen(
                                         val dur = uiState.durationMs.coerceAtLeast(1_000L)
                                         // Smooth dynamic span: longer clips scale up slightly for comfortable 1–2hr traversal
                                         val baseSpanMs = if (dur >= 30L * 60L * 1000L) 180_000L else 90_000L
-                                        val rawAxis = if (uiState.verticalSeekMode && abs(cumulativeDeltaY) >= abs(cumulativeDeltaX)) {
+                                        val rawAxis = if (prefs.verticalSwipeSeekDefault && abs(cumulativeDeltaY) >= abs(cumulativeDeltaX)) {
                                             -cumulativeDeltaY / height
                                         } else {
                                             cumulativeDeltaX / width
@@ -1040,11 +1042,11 @@ fun PlayerScreen(
                                 .horizontalScroll(rememberScrollState())
                         ) {
                             FilterChip(
-                                selected = uiState.swipeGesturesEnabled,
-                                onClick = { playerController.toggleSwipeGestures() },
+                                selected = prefs.swipeSeekEnabled,
+                                onClick = { onSwipeSeekChanged(!prefs.swipeSeekEnabled) },
                                 leadingIcon = {
                                     Icon(
-                                        imageVector = if (uiState.swipeGesturesEnabled) {
+                                        imageVector = if (prefs.swipeSeekEnabled) {
                                             Icons.Rounded.Swipe
                                         } else {
                                             Icons.Rounded.DoNotTouch
@@ -1055,7 +1057,7 @@ fun PlayerScreen(
                                 },
                                 label = {
                                     Text(
-                                        text = if (uiState.swipeGesturesEnabled) "Swipes ON" else "Swipes OFF",
+                                        text = if (prefs.swipeSeekEnabled) "Swipe seek ON" else "Swipe seek OFF",
                                         style = MaterialTheme.typography.labelSmall
                                     )
                                 },
@@ -1069,10 +1071,10 @@ fun PlayerScreen(
                                 modifier = Modifier.testTag("player_swipes_toggle")
                             )
 
-                            if (uiState.swipeGesturesEnabled) {
+                            if (prefs.swipeSeekEnabled) {
                                 FilterChip(
-                                    selected = uiState.verticalSeekMode,
-                                    onClick = { playerController.toggleVerticalSeekMode() },
+                                    selected = prefs.verticalSwipeSeekDefault,
+                                    onClick = { onVerticalSeekChanged(!prefs.verticalSwipeSeekDefault) },
                                     leadingIcon = {
                                         Icon(
                                             imageVector = Icons.Rounded.SwapVert,
@@ -1082,7 +1084,7 @@ fun PlayerScreen(
                                     },
                                     label = {
                                         Text(
-                                            text = if (uiState.verticalSeekMode) {
+                                            text = if (prefs.verticalSwipeSeekDefault) {
                                                 stringResource(R.string.player_vertical_seek_on)
                                             } else {
                                                 stringResource(R.string.player_vertical_seek_off)

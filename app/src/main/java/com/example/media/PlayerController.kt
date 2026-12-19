@@ -53,8 +53,6 @@ data class PlayerUiState(
     val isHold2xActive: Boolean = false,
     val isControlsLocked: Boolean = false,
     val isFillMode: Boolean = false,
-    val swipeGesturesEnabled: Boolean = true,
-    val verticalSeekMode: Boolean = false,
     val autoPlayNext: Boolean = true,
     val volumeBoostPercent: Int = 100,
     val audioSyncDelayMs: Int = 0,
@@ -311,8 +309,6 @@ class PlayerController(
                 autoPlayNext = currentPrefs.autoPlayNext,
                 volumeBoostPercent = boost,
                 audioSyncDelayMs = syncMs,
-                swipeGesturesEnabled = true,
-                verticalSeekMode = currentPrefs.verticalSwipeSeekDefault,
                 durationMs = target.durationMs,
                 activePlaylistName = playlistName
             )
@@ -490,26 +486,6 @@ class PlayerController(
 
     fun toggleFillMode() {
         _uiState.update { it.copy(isFillMode = !it.isFillMode) }
-    }
-
-    fun toggleSwipeGestures() {
-        _uiState.update { current ->
-            val nextEnabled = !current.swipeGesturesEnabled
-            current.copy(
-                swipeGesturesEnabled = nextEnabled,
-                verticalSeekMode = if (nextEnabled) current.verticalSeekMode else false
-            )
-        }
-    }
-
-    fun toggleVerticalSeekMode() {
-        _uiState.update { current ->
-            if (!current.swipeGesturesEnabled) {
-                current.copy(swipeGesturesEnabled = true, verticalSeekMode = true)
-            } else {
-                current.copy(verticalSeekMode = !current.verticalSeekMode)
-            }
-        }
     }
 
     fun toggleAutoPlayNext() {

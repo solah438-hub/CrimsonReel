@@ -72,6 +72,7 @@ fun SettingsScreen(
     onHwDecodingChanged: (Boolean) -> Unit,
     onHold2xChanged: (Boolean) -> Unit,
     onBvGesturesChanged: (Boolean) -> Unit,
+    onSwipeSeekChanged: (Boolean) -> Unit,
     onVSeekDefaultChanged: (Boolean) -> Unit,
     onDefaultSpeedChanged: (Float) -> Unit,
     onDoubleTapSeekChanged: (Int) -> Unit,
@@ -299,12 +300,22 @@ fun SettingsScreen(
                     )
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     SettingsToggleRow(
-                        title = stringResource(R.string.settings_vseek_default),
-                        subtitle = stringResource(R.string.settings_vseek_default_desc),
-                        checked = uiState.prefs.verticalSwipeSeekDefault,
-                        onCheckedChange = onVSeekDefaultChanged,
-                        testTag = "settings_vseek_switch"
+                        title = stringResource(R.string.settings_swipe_seek),
+                        subtitle = stringResource(R.string.settings_swipe_seek_desc),
+                        checked = uiState.prefs.swipeSeekEnabled,
+                        onCheckedChange = onSwipeSeekChanged,
+                        testTag = "settings_swipe_seek_switch"
                     )
+                    if (uiState.prefs.swipeSeekEnabled) {
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                        SettingsToggleRow(
+                            title = stringResource(R.string.settings_vseek_default),
+                            subtitle = stringResource(R.string.settings_vseek_default_desc),
+                            checked = uiState.prefs.verticalSwipeSeekDefault,
+                            onCheckedChange = onVSeekDefaultChanged,
+                            testTag = "settings_vseek_switch"
+                        )
+                    }
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
                         Row(

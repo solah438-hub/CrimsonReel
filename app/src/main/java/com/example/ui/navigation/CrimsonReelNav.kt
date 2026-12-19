@@ -453,6 +453,7 @@ fun CrimsonReelRoot(
                                 onHwDecodingChanged = settingsVm::setHwDecoding,
                                 onHold2xChanged = settingsVm::setHoldFor2x,
                                 onBvGesturesChanged = settingsVm::setBvGestures,
+                                onSwipeSeekChanged = settingsVm::setSwipeSeek,
                                 onVSeekDefaultChanged = settingsVm::setVSeekDefault,
                                 onDefaultSpeedChanged = settingsVm::setDefaultSpeed,
                                 onDoubleTapSeekChanged = settingsVm::setDoubleTapSeek,
@@ -478,6 +479,8 @@ fun CrimsonReelRoot(
                 playerController = playerController,
                 prefs = settingsState.prefs,
                 onClose = { playerVisible = false },
+                onSwipeSeekChanged = settingsVm::setSwipeSeek,
+                onVerticalSeekChanged = settingsVm::setVSeekDefault,
                 onVolumeBoostChanged = settingsVm::setVolumeBoostPercent,
                 onAudioSyncChanged = settingsVm::setAudioSyncDelayMs
             )

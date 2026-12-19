@@ -91,6 +91,62 @@ fun VideoThumbnail(
     }
 }
 
+@Composable
+private fun androidx.compose.foundation.layout.BoxScope.WatchOverlay(video: VideoItem) {
+    if (video.durationMs > 0L) {
+        Text(
+            text = FormatUtils.formatDuration(video.durationMs),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onBackground,
+            maxLines = 1,
+            modifier = Modifier.align(Alignment.BottomEnd).padding(5.dp)
+                .background(MaterialTheme.colorScheme.background.copy(alpha = 0.85f), RoundedCornerShape(5.dp))
+                .padding(horizontal = 4.dp, vertical = 2.dp)
+        )
+    }
+    if (video.lastPositionMs > 0L || video.isCompleted) {
+        val fraction = if (video.isCompleted) 1f else video.progressFraction
+        Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(3.dp)
+            .background(MaterialTheme.colorScheme.onBackground.copy(alpha = 0.18f))) {
+            Box(Modifier.fillMaxWidth(fraction).height(3.dp)
+                .background(if (video.isCompleted) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.primary))
+        }
+    }
+}
+
+internal fun VideoItem.watchLabel(): String = when {
+    isCompleted -> "Done"
+    lastPositionMs > 0L -> FormatUtils.formatDuration(lastPositionMs)
+    fileSizeBytes > 0L -> FormatUtils.formatBytes(fileSizeBytes)
+    else -> sourcePlatform ?: "Local"
+}
+
+@Composable
+private fun WatchDetails(video: VideoItem, compact: Boolean) {
+    val inProgress = !video.isCompleted && video.lastPositionMs > 0L
+    val label = video.watchLabel()
+    val progress = if (inProgress && video.durationMs > 0L) {
+        (video.progressFraction * 100).toInt().coerceAtMost(99).toString() + "%"
+    } else null
+    val color = when {
+        video.isCompleted -> MaterialTheme.colorScheme.tertiary
+        inProgress -> MaterialTheme.colorScheme.primary
+        else -> MaterialTheme.colorScheme.onSurfaceVariant
+    }
+    Column(Modifier.padding(horizontal = if (compact) 5.dp else 8.dp).padding(bottom = 8.dp)) {
+        Text(
+            text = if (inProgress && !compact) "Resume $label" else label,
+            style = MaterialTheme.typography.labelSmall,
+            color = color, maxLines = 1, overflow = TextOverflow.Ellipsis
+        )
+        val secondary = progress?.let { if (compact) it else "$it watched" }
+            ?: if (video.fileSizeBytes > 0L && video.isCompleted) FormatUtils.formatBytes(video.fileSizeBytes)
+            else video.sourcePlatform.orEmpty()
+        Text(secondary.takeUnless { it == label }.orEmpty(), style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun VideoLibraryCard(
@@ -114,31 +170,44 @@ fun VideoLibraryCard(
     if (listMode || compact) {
         val tint = if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerLow
         Surface(modifier = modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
-            .combinedClickable(onClick = open, onLongClick = onLongClick), color = tint) {
-            val title: @Composable () -> Unit = {
-                Text((if (isSelected) "✓ " else "") + video.title, maxLines = 2, minLines = 2,
-                    overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall,
-                    modifier = Modifier.padding(8.dp))
+            .combinedClickable(onClick = open, onLongClick = onLongClick)
+            .testTag("video_card_${video.id}"), color = tint) {
+            val details: @Composable () -> Unit = {
+                Text(video.title, maxLines = 2, minLines = 2, overflow = TextOverflow.Ellipsis,
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.padding(horizontal = if (compact) 5.dp else 8.dp, vertical = 6.dp))
+                WatchDetails(video, compact)
             }
             val menu: @Composable () -> Unit = {
-                androidx.compose.material3.IconButton(onClick = onMenuClick) {
-                    Icon(Icons.Rounded.MoreVert, "Video actions")
+                IconButton(onClick = onMenuClick) {
+                    // Only the 26 dp glyph backing is visible. Keep the full 48 dp touch target.
+                    val backing = if (compact) Modifier.size(26.dp)
+                        .background(MaterialTheme.colorScheme.background.copy(alpha = 0.58f), CircleShape)
+                        .padding(3.dp) else Modifier.size(20.dp)
+                    Icon(Icons.Rounded.MoreVert, "Video options", modifier = backing,
+                        tint = MaterialTheme.colorScheme.onBackground)
+                }
+            }
+            val preview: @Composable (Modifier) -> Unit = { bounds ->
+                Box(bounds) {
+                    VideoThumbnail(video.thumbnailPath ?: video.uriString, video.title, Modifier.origin(anchor).fillMaxSize())
+                    WatchOverlay(video)
+                    if (selectionMode) {
+                        Icon(if (isSelected) Icons.Rounded.CheckCircle else Icons.Outlined.CheckCircle,
+                            if (isSelected) "Selected" else "Not selected",
+                            tint = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onBackground,
+                            modifier = Modifier.align(Alignment.TopEnd).padding(6.dp).size(24.dp)
+                                .background(MaterialTheme.colorScheme.background.copy(alpha = 0.75f), CircleShape))
+                    } else if (compact) Box(Modifier.align(Alignment.TopEnd)) { menu() }
                 }
             }
             if (listMode) Row(verticalAlignment = Alignment.CenterVertically) {
-                VideoThumbnail(video.thumbnailPath ?: video.uriString, video.title, Modifier.origin(anchor).size(96.dp, 78.dp))
-                Column(Modifier.weight(1f)) {
-                    title()
-                    Text(FormatUtils.formatDuration(video.durationMs), Modifier.padding(start = 8.dp, bottom = 6.dp),
-                        style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
-                }
-                menu()
+                preview(Modifier.size(100.dp, 88.dp).clip(RoundedCornerShape(12.dp)))
+                Column(Modifier.weight(1f)) { details() }
+                if (!selectionMode) menu()
             } else Column {
-                Box {
-                    VideoThumbnail(video.thumbnailPath ?: video.uriString, video.title, Modifier.origin(anchor).fillMaxWidth().aspectRatio(0.78f))
-                    Box(Modifier.align(Alignment.TopEnd).background(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.65f))) { menu() }
-                }
-                title()
+                preview(Modifier.fillMaxWidth().aspectRatio(0.78f))
+                details()
             }
         }
         return
@@ -271,44 +340,7 @@ fun VideoLibraryCard(
                     }
                 }
 
-                // Duration pill bottom-right
-                if (video.durationMs > 0L) {
-                    Surface(
-                        color = MaterialTheme.colorScheme.background.copy(alpha = 0.85f),
-                        shape = RoundedCornerShape(6.dp),
-                        modifier = Modifier
-                            .align(Alignment.BottomEnd)
-                            .padding(8.dp)
-                    ) {
-                        Text(
-                            text = FormatUtils.formatDuration(video.durationMs),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onBackground,
-                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp)
-                        )
-                    }
-                }
-
-                // Resume crimson hairline progress bar
-                if (video.hasResumePoint || video.isCompleted) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(3.dp)
-                            .align(Alignment.BottomStart)
-                            .background(MaterialTheme.colorScheme.onBackground.copy(alpha = 0.18f))
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth(if (video.isCompleted) 1f else video.progressFraction)
-                                .height(3.dp)
-                                .background(
-                                    if (video.isCompleted) MaterialTheme.colorScheme.tertiary
-                                    else MaterialTheme.colorScheme.primary
-                                )
-                        )
-                    }
-                }
+                WatchOverlay(video)
             }
 
             Row(
@@ -331,7 +363,7 @@ fun VideoLibraryCard(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        if (video.hasResumePoint) {
+                        if (video.lastPositionMs > 0L && !video.isCompleted) {
                             Icon(
                                 imageVector = Icons.Rounded.PlayArrow,
                                 contentDescription = null,
@@ -339,7 +371,7 @@ fun VideoLibraryCard(
                                 modifier = Modifier.size(13.dp)
                             )
                             Text(
-                                text = "Resume ${FormatUtils.formatDuration(video.lastPositionMs)}",
+                                text = "Resume ${video.watchLabel()}",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.primary,
                                 maxLines = 1

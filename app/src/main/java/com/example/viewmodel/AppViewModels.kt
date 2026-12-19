@@ -652,6 +652,7 @@ class SettingsViewModel(
     fun setDoubleTapSeek(sec: Int) = viewModelScope.launch { prefsRepo.setDoubleTapSeekSeconds(sec) }
     fun setHoldFor2x(v: Boolean) = viewModelScope.launch { prefsRepo.setHoldFor2xSpeed(v) }
     fun setBvGestures(v: Boolean) = viewModelScope.launch { prefsRepo.setBrightnessVolumeGestures(v) }
+    fun setSwipeSeek(v: Boolean) = viewModelScope.launch { prefsRepo.setSwipeSeekEnabled(v) }
     fun setVSeekDefault(v: Boolean) = viewModelScope.launch { prefsRepo.setVerticalSwipeSeekDefault(v) }
     fun setHwDecoding(v: Boolean) = viewModelScope.launch { prefsRepo.setHardwareDecodingPriority(v) }
     fun setCacheLimitMb(mb: Int) = viewModelScope.launch {

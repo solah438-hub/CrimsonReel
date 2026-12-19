@@ -75,6 +75,8 @@
     <string name="settings_hold_speed_desc">Press and hold on the player to fast-forward at 2× speed</string>
     <string name="settings_bv_gestures">Brightness &amp; volume swipes</string>
     <string name="settings_bv_gestures_desc">Drag left side for brightness, right side for volume</string>
-    <string name="settings_vseek_default">Start with vertical swipe-to-seek</string>
-    <string name="settings_vseek_default_desc">Use center vertical dragging to scrub seamlessly through long clips</string>
+    <string name="settings_swipe_seek">Swipe to seek</string>
+    <string name="settings_swipe_seek_desc">Swipe left or right to move through a video. Changes in the player are saved here.</string>
+    <string name="settings_vseek_default">Also seek vertically</string>
+    <string name="settings_vseek_default_desc">Swipe up or down in the center of the video to seek.</string>
 </resources>
