@@ -1,3 +1,5 @@
+@file:kotlin.OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+
 package com.example.ui.screens
 
 import android.app.Activity
@@ -36,10 +38,10 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.navigationBarsIgnoringVisibility
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.statusBarsIgnoringVisibility
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -293,7 +295,7 @@ fun PlayerScreen(
         }
     }
 
-    // Surface host (SurfaceView inside PlayerView for hardware-accelerated zero-copy playback)
+    // Keep the player at window size so the overlay can crop and transform it without remeasuring.
     Box(
         modifier = modifier
             .fillMaxSize()
@@ -494,12 +496,12 @@ fun PlayerScreen(
                 }
             }
     ) {
-        // Hardware-Accelerated Media3 SurfaceView
+        // TextureView participates in Compose transforms and rounded clipping.
         val player = playerController.exoPlayer
         if (player != null) {
             AndroidView(
                 factory = { ctx ->
-                    PlayerView(ctx).apply {
+                    (android.view.LayoutInflater.from(ctx).inflate(com.example.R.layout.player_texture, null) as PlayerView).apply {
                         useController = false
                         setShowBuffering(PlayerView.SHOW_BUFFERING_NEVER)
                         layoutParams = FrameLayout.LayoutParams(
@@ -546,7 +548,7 @@ fun PlayerScreen(
             exit = fadeOut(tween(125)) + scaleOut(tween(125), targetScale = 0.96f),
             modifier = Modifier
                 .align(Alignment.TopCenter)
-                .windowInsetsPadding(WindowInsets.statusBars)
+                .windowInsetsPadding(WindowInsets.statusBarsIgnoringVisibility)
                 .padding(top = 20.dp)
         ) {
             Surface(
@@ -760,7 +762,7 @@ fun PlayerScreen(
             exit = fadeOut(tween(150)),
             modifier = Modifier
                 .align(Alignment.BottomEnd)
-                .windowInsetsPadding(WindowInsets.navigationBars)
+                .windowInsetsPadding(WindowInsets.navigationBarsIgnoringVisibility)
                 .padding(end = 16.dp, bottom = 104.dp)
         ) {
             val next = uiState.nextVideo
@@ -825,7 +827,7 @@ fun PlayerScreen(
                                 )
                             )
                         )
-                        .windowInsetsPadding(WindowInsets.statusBars)
+                        .windowInsetsPadding(WindowInsets.statusBarsIgnoringVisibility)
                         .padding(horizontal = 6.dp, vertical = 6.dp)
                 ) {
                     Row(
@@ -994,7 +996,7 @@ fun PlayerScreen(
                                 )
                             )
                         )
-                        .windowInsetsPadding(WindowInsets.navigationBars)
+                        .windowInsetsPadding(WindowInsets.navigationBarsIgnoringVisibility)
                         .padding(horizontal = 16.dp, vertical = 12.dp)
                 ) {
                     // Precision Timeline Scrub Bar with Buffered Range & Fine-Scrub
@@ -1133,7 +1135,7 @@ fun PlayerScreen(
             exit = fadeOut(tween(150)),
             modifier = Modifier
                 .align(Alignment.BottomCenter)
-                .windowInsetsPadding(WindowInsets.navigationBars)
+                .windowInsetsPadding(WindowInsets.navigationBarsIgnoringVisibility)
                 .padding(bottom = 28.dp)
         ) {
             Surface(
@@ -1269,7 +1271,7 @@ fun PlayerScreen(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .windowInsetsPadding(WindowInsets.navigationBars)
+                    .windowInsetsPadding(WindowInsets.navigationBarsIgnoringVisibility)
                     .padding(horizontal = 20.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {

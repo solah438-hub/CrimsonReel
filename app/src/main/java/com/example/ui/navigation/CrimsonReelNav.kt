@@ -1,13 +1,12 @@
+@file:kotlin.OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+
 package com.example.ui.navigation
 
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.BorderStroke
@@ -18,12 +17,16 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.statusBarsIgnoringVisibility
+import androidx.compose.foundation.layout.navigationBarsIgnoringVisibility
+import com.example.ui.components.LocalPlayerMotion
+import com.example.ui.components.PlayerMotion
+import com.example.ui.components.PlayerOverlay
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -103,7 +106,6 @@ object Routes {
     const val PLAYLIST_DETAIL = "playlist/{playlistId}"
     const val IMPORT = "import_hub"
     const val SETTINGS = "settings"
-    const val PLAYER = "player"
 
     fun playlistDetail(id: Long) = "playlist/$id"
 }
@@ -164,7 +166,13 @@ fun CrimsonReelRoot(
     val backStack by navController.currentBackStackEntryAsState()
     val currentRoute = backStack?.destination?.route
     val reduced = com.example.reelApp().options.reduced == 1
-    val isPlayerRoute = currentRoute == Routes.PLAYER
+    val motion = remember { PlayerMotion() }
+    var playerVisible by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    val isPlayerRoute = playerVisible && playerController.uiState.value.currentVideo != null
+    fun openPlayer(video: VideoItem?) {
+        motion.begin(video)
+        playerVisible = true
+    }
 
     val libraryState by libraryVm.uiState.collectAsStateWithLifecycle()
     val playlistsState by playlistVm.uiState.collectAsStateWithLifecycle()
@@ -199,7 +207,7 @@ fun CrimsonReelRoot(
         val video = withContext(Dispatchers.IO) { repository.getVideoById(vidId) }
         if (video != null) {
             playerController.startQueue(listOf(video), 0, video.title)
-            navController.navigate(Routes.PLAYER) { launchSingleTop = true }
+            openPlayer(video)
         }
     }
 
@@ -208,6 +216,7 @@ fun CrimsonReelRoot(
         val route = openRouteEvent ?: return@LaunchedEffect
         onOpenRouteConsumed()
         if (route in setOf(Routes.LIBRARY, Routes.PLAYLISTS, Routes.IMPORT, Routes.SETTINGS)) {
+            playerVisible = false
             navController.navigate(route) {
                 popUpTo(Routes.LIBRARY) { saveState = true }
                 launchSingleTop = true
@@ -221,7 +230,7 @@ fun CrimsonReelRoot(
         val streamItem = importState.pendingStreamVideo ?: return@LaunchedEffect
         importVm.consumePendingStream()
         playerController.startQueue(listOf(streamItem), 0, "Remote Stream")
-        navController.navigate(Routes.PLAYER) { launchSingleTop = true }
+        openPlayer(streamItem)
     }
 
     // Surface non-blocking feedback toasts across tabs
@@ -252,7 +261,7 @@ fun CrimsonReelRoot(
 
     fun launchPlayer(queue: List<VideoItem>, startIndex: Int, title: String?) {
         playerController.startQueue(queue, startIndex, title)
-        navController.navigate(Routes.PLAYER) { launchSingleTop = true }
+        openPlayer(queue.getOrNull(startIndex))
     }
 
     fun navigateTopTab(route: String) {
@@ -279,18 +288,18 @@ fun CrimsonReelRoot(
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
     ) {
-        val useRail = maxWidth >= 600.dp && !isPlayerRoute
+        val useRail = maxWidth >= 600.dp
 
         // Full-bleed content layer (renders behind the transparent floating pill nav!)
         Row(
             modifier = Modifier
                 .fillMaxSize()
-                .then(if (isPlayerRoute) Modifier else Modifier.windowInsetsPadding(WindowInsets.statusBars))
+                .windowInsetsPadding(WindowInsets.statusBarsIgnoringVisibility)
         ) {
             if (useRail) {
                 NavigationRail(
                     containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                    modifier = Modifier.windowInsetsPadding(WindowInsets.navigationBars)
+                    modifier = Modifier.windowInsetsPadding(WindowInsets.navigationBarsIgnoringVisibility)
                 ) {
                     pillDestinations.forEachIndexed { index, dest ->
                         val selected = index == selectedTabIndex
@@ -328,179 +337,150 @@ fun CrimsonReelRoot(
                 }
             }
 
-            Box(modifier = Modifier.weight(1f)) {
-                NavHost(
-                    navController = navController,
-                    startDestination = Routes.LIBRARY,
-                    enterTransition = {
-                        val from = initialState.destination.route
-                        val to = targetState.destination.route
-                        val direction = rank(to).compareTo(rank(from))
-                        if (reduced || from == Routes.PLAYER) fadeIn(tween(150))
-                        else slideInHorizontally(tween(230)) { direction * it / 15 } +
-                            fadeIn(tween(170, delayMillis = 30))
-                    },
-                    exitTransition = {
-                        val from = initialState.destination.route
-                        val to = targetState.destination.route
-                        val direction = rank(to).compareTo(rank(from))
-                        if (reduced || to == Routes.PLAYER) fadeOut(tween(140))
-                        else slideOutHorizontally(tween(155)) { -direction * it / 24 } +
-                            fadeOut(tween(110))
-                    }
-                ) {
-                    composable(Routes.LIBRARY) {
-                        LibraryScreen(
-                            uiState = libraryState,
-                            onPickVideos = { uris -> libraryVm.importPickedUris(uris) },
-                            onOpenPlayer = { queue, idx, title -> launchPlayer(queue, idx, title) },
-                            onNavigateToImport = { navigateTopTab(Routes.IMPORT) },
-                            onFilterSelected = libraryVm::setFilter,
-                            onSortSelected = libraryVm::setSort,
-                            onSearchChanged = libraryVm::setSearchQuery,
-                            onToggleSelect = libraryVm::toggleSelection,
-                            onClearSelection = libraryVm::clearSelection,
-                            onSelectAll = libraryVm::selectAll,
-                            onBatch = libraryVm::batch,
-                            onAddToPlaylist = libraryVm::addVideosToPlaylist,
-                            onCreatePlaylistAndAdd = libraryVm::createPlaylistAndAdd,
-                            onDeleteVideos = libraryVm::deleteVideos,
-                            onRenameVideo = libraryVm::renameVideo,
-                            onResetPosition = libraryVm::resetVideoPosition,
-                            onShareVideo = { video ->
-                                VideoExportUtils.shareVideo(context, video).onFailure { err ->
-                                    libraryVm.showFeedback(err.message ?: "Unable to share video.")
-                                }
-                            },
-                            onSaveToGallery = libraryVm::saveVideoToGallery
-                        )
-                    }
-
-                    composable(Routes.PLAYLISTS) {
-                        PlaylistsScreen(
-                            uiState = playlistsState,
-                            onCreatePlaylist = playlistVm::createPlaylist,
-                            onOpenPlaylist = { pid ->
-                                playlistVm.openPlaylist(pid)
-                                navController.navigate(Routes.playlistDetail(pid))
-                            },
-                            onDeletePlaylist = playlistVm::deletePlaylist
-                        )
-                    }
-
-                    composable(
-                        route = Routes.PLAYLIST_DETAIL,
-                        arguments = listOf(navArgument("playlistId") { type = NavType.LongType })
-                    ) { entry ->
-                        val pid = entry.arguments?.getLong("playlistId") ?: 0L
-                        LaunchedEffect(pid) { playlistVm.openPlaylist(pid) }
-                        PlaylistDetailScreen(
-                            uiState = playlistsState,
-                            onBack = { navController.popBackStack() },
-                            onPlayQueue = { vids, idx, name -> launchPlayer(vids, idx, name) },
-                            onAddVideos = playlistVm::addVideos,
-                            onRemoveVideo = playlistVm::removeVideo,
-                            onMoveItem = playlistVm::moveItem
-                        )
-                    }
-
-                    composable(Routes.IMPORT) {
-                        ImportScreen(
-                            uiState = importState,
-                            onUrlChange = importVm::setUrlInput,
-                            onCustomTitleChange = importVm::setCustomTitle,
-                            onFetchInfo = { importVm.fetchLinkInfo() },
-                            onSelectFormat = importVm::selectFormat,
-                            onSelectPlaylist = importVm::selectTargetPlaylist,
-                            onStreamNow = importVm::streamResolvedMedia,
-                            onDownload = importVm::startDownload,
-                            onCancelDownload = importVm::cancelDownload,
-                            onRetryDownload = importVm::retryDownload,
-                            onClearFinished = importVm::clearFinishedDownloads,
-                            onWarmupEngine = importVm::warmupEngine,
-                            onShareDownload = { job ->
-                                val path = job.outputPath
-                                if (path.isNullOrBlank()) {
-                                    importVm.showFeedback("Downloaded file path is unavailable.")
-                                } else {
-                                    VideoExportUtils.shareFilePath(context, path, job.title).onFailure { err ->
-                                        importVm.showFeedback(err.message ?: "Unable to share video.")
-                                    }
-                                }
-                            },
-                            onSaveDownloadToGallery = importVm::saveDownloadToGallery,
-                            multiConnectionBadge = if (settingsState.prefs.multiConnectionDownloads && settingsState.prefs.downloadConnections > 1) {
-                                "${settingsState.prefs.downloadConnections}× Fast"
-                            } else null
-                        )
-                    }
-
-                    composable(Routes.SETTINGS) {
-                        SettingsScreen(
-                            uiState = settingsState,
-                            onRefreshStats = settingsVm::refreshStorageStats,
-                            onAutoPlayChanged = settingsVm::setAutoPlayNext,
-                            onHwDecodingChanged = settingsVm::setHwDecoding,
-                            onHold2xChanged = settingsVm::setHoldFor2x,
-                            onBvGesturesChanged = settingsVm::setBvGestures,
-                            onVSeekDefaultChanged = settingsVm::setVSeekDefault,
-                            onDefaultSpeedChanged = settingsVm::setDefaultSpeed,
-                            onDoubleTapSeekChanged = settingsVm::setDoubleTapSeek,
-                            onCacheLimitChanged = settingsVm::setCacheLimitMb,
-                            onGestureSensitivityChanged = settingsVm::setGestureSensitivity,
-                            onMultiConnectionChanged = settingsVm::setMultiConnectionDownloads,
-                            onDownloadConnectionsChanged = settingsVm::setDownloadConnections,
-                            onVolumeBoostChanged = settingsVm::setVolumeBoostPercent,
-                            onAudioSyncChanged = settingsVm::setAudioSyncDelayMs,
-                            onClearCache = settingsVm::clearStreamCache,
-                            onResetPositions = settingsVm::resetAllPositions,
-                            onInitEngine = settingsVm::initEngine
-                        )
-                    }
-
-                    composable(
-                        route = Routes.PLAYER,
+            androidx.compose.runtime.CompositionLocalProvider(LocalPlayerMotion provides motion) {
+                Box(modifier = Modifier.weight(1f)) {
+                    NavHost(
+                        navController = navController,
+                        startDestination = Routes.LIBRARY,
                         enterTransition = {
-                            if (reduced) fadeIn(tween(90)) else slideInVertically(
-                                animationSpec = tween(290, easing = FastOutSlowInEasing),
-                                initialOffsetY = { (it * 0.055f).toInt() }
-                            ) + scaleIn(
-                                animationSpec = tween(290, easing = FastOutSlowInEasing),
-                                initialScale = 0.975f
-                            ) + fadeIn(tween(220))
+                            val from = initialState.destination.route
+                            val to = targetState.destination.route
+                            val direction = rank(to).compareTo(rank(from))
+                            if (reduced) fadeIn(tween(150))
+                            else slideInHorizontally(tween(230)) { direction * it / 15 } +
+                                fadeIn(tween(170, delayMillis = 30))
                         },
                         exitTransition = {
-                            if (reduced) fadeOut(tween(90)) else slideOutVertically(
-                                animationSpec = tween(240, easing = FastOutSlowInEasing),
-                                targetOffsetY = { (it * 0.05f).toInt() }
-                            ) + scaleOut(
-                                animationSpec = tween(240, easing = FastOutSlowInEasing),
-                                targetScale = 0.975f
-                            ) + fadeOut(tween(190))
-                        },
-                        popEnterTransition = {
-                            fadeIn(tween(200))
-                        },
-                        popExitTransition = {
-                            if (reduced) fadeOut(tween(90)) else slideOutVertically(
-                                animationSpec = tween(250, easing = FastOutSlowInEasing),
-                                targetOffsetY = { (it * 0.06f).toInt() }
-                            ) + scaleOut(
-                                animationSpec = tween(250, easing = FastOutSlowInEasing),
-                                targetScale = 0.975f
-                            ) + fadeOut(tween(200))
+                            val from = initialState.destination.route
+                            val to = targetState.destination.route
+                            val direction = rank(to).compareTo(rank(from))
+                            if (reduced) fadeOut(tween(140))
+                            else slideOutHorizontally(tween(155)) { -direction * it / 24 } +
+                                fadeOut(tween(110))
                         }
                     ) {
-                        PlayerScreen(
-                            playerController = playerController,
-                            prefs = settingsState.prefs,
-                            onClose = { navController.popBackStack() },
-                            onVolumeBoostChanged = settingsVm::setVolumeBoostPercent,
-                            onAudioSyncChanged = settingsVm::setAudioSyncDelayMs
-                        )
+                        composable(Routes.LIBRARY) {
+                            LibraryScreen(
+                                uiState = libraryState,
+                                onPickVideos = { uris -> libraryVm.importPickedUris(uris) },
+                                onOpenPlayer = { queue, idx, title -> launchPlayer(queue, idx, title) },
+                                onNavigateToImport = { navigateTopTab(Routes.IMPORT) },
+                                onFilterSelected = libraryVm::setFilter,
+                                onSortSelected = libraryVm::setSort,
+                                onSearchChanged = libraryVm::setSearchQuery,
+                                onToggleSelect = libraryVm::toggleSelection,
+                                onClearSelection = libraryVm::clearSelection,
+                                onSelectAll = libraryVm::selectAll,
+                                onBatch = libraryVm::batch,
+                                onAddToPlaylist = libraryVm::addVideosToPlaylist,
+                                onCreatePlaylistAndAdd = libraryVm::createPlaylistAndAdd,
+                                onDeleteVideos = libraryVm::deleteVideos,
+                                onRenameVideo = libraryVm::renameVideo,
+                                onResetPosition = libraryVm::resetVideoPosition,
+                                onShareVideo = { video ->
+                                    VideoExportUtils.shareVideo(context, video).onFailure { err ->
+                                        libraryVm.showFeedback(err.message ?: "Unable to share video.")
+                                    }
+                                },
+                                onSaveToGallery = libraryVm::saveVideoToGallery
+                            )
+                        }
+
+                        composable(Routes.PLAYLISTS) {
+                            PlaylistsScreen(
+                                uiState = playlistsState,
+                                onCreatePlaylist = playlistVm::createPlaylist,
+                                onOpenPlaylist = { pid ->
+                                    playlistVm.openPlaylist(pid)
+                                    navController.navigate(Routes.playlistDetail(pid))
+                                },
+                                onDeletePlaylist = playlistVm::deletePlaylist
+                            )
+                        }
+
+                        composable(
+                            route = Routes.PLAYLIST_DETAIL,
+                            arguments = listOf(navArgument("playlistId") { type = NavType.LongType })
+                        ) { entry ->
+                            val pid = entry.arguments?.getLong("playlistId") ?: 0L
+                            LaunchedEffect(pid) { playlistVm.openPlaylist(pid) }
+                            PlaylistDetailScreen(
+                                uiState = playlistsState,
+                                onBack = { navController.popBackStack() },
+                                onPlayQueue = { vids, idx, name -> launchPlayer(vids, idx, name) },
+                                onAddVideos = playlistVm::addVideos,
+                                onRemoveVideo = playlistVm::removeVideo,
+                                onMoveItem = playlistVm::moveItem
+                            )
+                        }
+
+                        composable(Routes.IMPORT) {
+                            ImportScreen(
+                                uiState = importState,
+                                onUrlChange = importVm::setUrlInput,
+                                onCustomTitleChange = importVm::setCustomTitle,
+                                onFetchInfo = { importVm.fetchLinkInfo() },
+                                onSelectFormat = importVm::selectFormat,
+                                onSelectPlaylist = importVm::selectTargetPlaylist,
+                                onStreamNow = importVm::streamResolvedMedia,
+                                onDownload = importVm::startDownload,
+                                onCancelDownload = importVm::cancelDownload,
+                                onRetryDownload = importVm::retryDownload,
+                                onClearFinished = importVm::clearFinishedDownloads,
+                                onWarmupEngine = importVm::warmupEngine,
+                                onShareDownload = { job ->
+                                    val path = job.outputPath
+                                    if (path.isNullOrBlank()) {
+                                        importVm.showFeedback("Downloaded file path is unavailable.")
+                                    } else {
+                                        VideoExportUtils.shareFilePath(context, path, job.title).onFailure { err ->
+                                            importVm.showFeedback(err.message ?: "Unable to share video.")
+                                        }
+                                    }
+                                },
+                                onSaveDownloadToGallery = importVm::saveDownloadToGallery,
+                                multiConnectionBadge = if (settingsState.prefs.multiConnectionDownloads && settingsState.prefs.downloadConnections > 1) {
+                                    "${settingsState.prefs.downloadConnections}× Fast"
+                                } else null
+                            )
+                        }
+
+                        composable(Routes.SETTINGS) {
+                            SettingsScreen(
+                                uiState = settingsState,
+                                onRefreshStats = settingsVm::refreshStorageStats,
+                                onAutoPlayChanged = settingsVm::setAutoPlayNext,
+                                onHwDecodingChanged = settingsVm::setHwDecoding,
+                                onHold2xChanged = settingsVm::setHoldFor2x,
+                                onBvGesturesChanged = settingsVm::setBvGestures,
+                                onVSeekDefaultChanged = settingsVm::setVSeekDefault,
+                                onDefaultSpeedChanged = settingsVm::setDefaultSpeed,
+                                onDoubleTapSeekChanged = settingsVm::setDoubleTapSeek,
+                                onCacheLimitChanged = settingsVm::setCacheLimitMb,
+                                onGestureSensitivityChanged = settingsVm::setGestureSensitivity,
+                                onMultiConnectionChanged = settingsVm::setMultiConnectionDownloads,
+                                onDownloadConnectionsChanged = settingsVm::setDownloadConnections,
+                                onVolumeBoostChanged = settingsVm::setVolumeBoostPercent,
+                                onAudioSyncChanged = settingsVm::setAudioSyncDelayMs,
+                                onClearCache = settingsVm::clearStreamCache,
+                                onResetPositions = settingsVm::resetAllPositions,
+                                onInitEngine = settingsVm::initEngine
+                            )
+                        }
+
                     }
                 }
             }
+        }
+
+        PlayerOverlay(isPlayerRoute, motion, reduced, { playerController.uiState.value.currentVideo?.id }) {
+            PlayerScreen(
+                playerController = playerController,
+                prefs = settingsState.prefs,
+                onClose = { playerVisible = false },
+                onVolumeBoostChanged = settingsVm::setVolumeBoostPercent,
+                onAudioSyncChanged = settingsVm::setAudioSyncDelayMs
+            )
         }
 
         // Themed Midnight Slate + Soft Crimson in-app notification pill

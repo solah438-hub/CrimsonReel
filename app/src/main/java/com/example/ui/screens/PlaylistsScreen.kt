@@ -1,5 +1,10 @@
+@file:kotlin.OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+
 package com.example.ui.screens
 
+import com.example.ui.components.origin
+import com.example.ui.components.LocalPlayerMotion
+import com.example.ui.components.rememberOrigin
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -14,7 +19,7 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.navigationBarsIgnoringVisibility
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -80,7 +85,7 @@ fun PlaylistsScreen(
     var showCreateDialog by remember { mutableStateOf(false) }
     var pendingDelete by remember { mutableStateOf<Long?>(null) }
 
-    val navBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val navBarBottom = WindowInsets.navigationBarsIgnoringVisibility.asPaddingValues().calculateBottomPadding()
 
     Box(
         modifier = modifier
@@ -172,7 +177,7 @@ fun PlaylistsScreen(
             text = { Text(stringResource(R.string.playlists_new)) },
             modifier = Modifier
                 .align(Alignment.BottomEnd)
-                .windowInsetsPadding(WindowInsets.navigationBars)
+                .windowInsetsPadding(WindowInsets.navigationBarsIgnoringVisibility)
                 .padding(end = 16.dp, bottom = 92.dp)
                 .testTag("create_playlist_fab")
         )
@@ -359,7 +364,7 @@ fun PlaylistDetailScreen(
             }
         }
 
-        val detailNavBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+        val detailNavBarBottom = WindowInsets.navigationBarsIgnoringVisibility.asPaddingValues().calculateBottomPadding()
         LazyColumn(
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 104.dp + detailNavBarBottom),
             verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -400,8 +405,14 @@ fun PlaylistDetailScreen(
                     items = videos,
                     key = { _, v -> v.id }
                 ) { idx, video ->
+                    val anchor = rememberOrigin(video)
+                    val motion = LocalPlayerMotion.current
                     Surface(
-                        onClick = { onPlayQueue(videos, idx, playlist?.name ?: "Playlist") },
+                        onClick = {
+                            motion.pending = anchor
+                            onPlayQueue(videos, idx, playlist?.name ?: "Playlist")
+                            motion.pending = null
+                        },
                         shape = RoundedCornerShape(14.dp),
                         color = MaterialTheme.colorScheme.surfaceContainerLow,
                         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
@@ -427,7 +438,7 @@ fun PlaylistDetailScreen(
                                 VideoThumbnail(
                                     model = video.thumbnailPath ?: video.uriString,
                                     contentDescription = video.title,
-                                    modifier = Modifier
+                                    modifier = Modifier.origin(anchor)
                                         .size(width = 76.dp, height = 52.dp)
                                         .clip(RoundedCornerShape(8.dp))
                                 )

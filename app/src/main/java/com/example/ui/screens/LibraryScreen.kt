@@ -1,5 +1,10 @@
+@file:kotlin.OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+
 package com.example.ui.screens
 
+import com.example.ui.components.origin
+import com.example.ui.components.LocalPlayerMotion
+import com.example.ui.components.rememberOrigin
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -40,7 +45,7 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.navigationBarsIgnoringVisibility
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -380,7 +385,7 @@ fun LibraryScreen(
             }
         }
 
-        val navBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+        val navBarBottom = WindowInsets.navigationBarsIgnoringVisibility.asPaddingValues().calculateBottomPadding()
         BoxWithConstraints(modifier = Modifier.weight(1f)) {
             val columns = options.columns.takeIf { it in 1..4 } ?: if (maxWidth >= 600.dp) 3 else 2
             val useMotion = options.reduced == 0 && uiState.videos.size < 250
@@ -755,8 +760,15 @@ private fun ContinueWatchingHero(
     video: VideoItem,
     onResume: () -> Unit
 ) {
+    val anchor = rememberOrigin(video)
+    val motion = LocalPlayerMotion.current
+    fun resume() {
+        motion.pending = anchor
+        onResume()
+        motion.pending = null
+    }
     Surface(
-        onClick = onResume,
+        onClick = ::resume,
         shape = RoundedCornerShape(18.dp),
         color = MaterialTheme.colorScheme.surfaceContainer,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)),
@@ -768,7 +780,7 @@ private fun ContinueWatchingHero(
             VideoThumbnail(
                 model = video.thumbnailPath ?: video.uriString,
                 contentDescription = video.title,
-                modifier = Modifier
+                modifier = Modifier.origin(anchor)
                     .fillMaxWidth()
                     .height(148.dp)
             )

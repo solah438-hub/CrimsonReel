@@ -104,10 +104,17 @@ fun VideoLibraryCard(
     compact: Boolean = false,
     modifier: Modifier = Modifier
 ) {
+    val motion = LocalPlayerMotion.current
+    val anchor = rememberOrigin(video)
+    val open = {
+        if (!selectionMode) motion.pending = anchor
+        onClick()
+        motion.pending = null
+    }
     if (listMode || compact) {
         val tint = if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerLow
         Surface(modifier = modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
-            .combinedClickable(onClick = onClick, onLongClick = onLongClick), color = tint) {
+            .combinedClickable(onClick = open, onLongClick = onLongClick), color = tint) {
             val title: @Composable () -> Unit = {
                 Text((if (isSelected) "✓ " else "") + video.title, maxLines = 2, minLines = 2,
                     overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall,
@@ -119,7 +126,7 @@ fun VideoLibraryCard(
                 }
             }
             if (listMode) Row(verticalAlignment = Alignment.CenterVertically) {
-                VideoThumbnail(video.thumbnailPath ?: video.uriString, video.title, Modifier.size(96.dp, 78.dp))
+                VideoThumbnail(video.thumbnailPath ?: video.uriString, video.title, Modifier.origin(anchor).size(96.dp, 78.dp))
                 Column(Modifier.weight(1f)) {
                     title()
                     Text(FormatUtils.formatDuration(video.durationMs), Modifier.padding(start = 8.dp, bottom = 6.dp),
@@ -128,7 +135,7 @@ fun VideoLibraryCard(
                 menu()
             } else Column {
                 Box {
-                    VideoThumbnail(video.thumbnailPath ?: video.uriString, video.title, Modifier.fillMaxWidth().aspectRatio(0.78f))
+                    VideoThumbnail(video.thumbnailPath ?: video.uriString, video.title, Modifier.origin(anchor).fillMaxWidth().aspectRatio(0.78f))
                     Box(Modifier.align(Alignment.TopEnd).background(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.65f))) { menu() }
                 }
                 title()
@@ -163,7 +170,7 @@ fun VideoLibraryCard(
             .clip(RoundedCornerShape(14.dp))
             .graphicsLayer { scaleX = scale.value; scaleY = scale.value }
             .combinedClickable(interactionSource = interaction, indication = androidx.compose.material3.ripple(),
-                onClick = onClick, onLongClick = onLongClick)
+                onClick = open, onLongClick = onLongClick)
             .testTag("video_card_${video.id}")
     ) {
         Column {
@@ -176,7 +183,7 @@ fun VideoLibraryCard(
                 VideoThumbnail(
                     model = video.thumbnailPath ?: video.uriString,
                     contentDescription = video.title,
-                    modifier = Modifier.fillMaxSize()
+                    modifier = Modifier.origin(anchor).fillMaxSize()
                 )
 
                 // Soft bottom vignette for crisp badge readability
