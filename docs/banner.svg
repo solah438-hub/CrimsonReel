@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 350" role="img" aria-label="CrimsonReel — Private offline cinema">
+ <defs>
+  <radialGradient id="halo"><stop stop-color="#682436"/><stop offset="1" stop-color="#0b0e14"/></radialGradient>
+  <linearGradient id="red" x2="1" y2="1"><stop stop-color="#ff808b"/><stop offset="1" stop-color="#c12e49"/></linearGradient>
+ </defs>
+ <rect width="1120" height="350" rx="28" fill="#0b0e14"/>
+ <ellipse cx="841" cy="175" rx="279" ry="175" fill="url(#halo)"/>
+ <g transform="translate(852 173) rotate(11)">
+  <rect x="-86" y="-129" width="172" height="258" rx="30" fill="#131823" stroke="#552435" transform="rotate(17) translate(33 0)"/>
+  <rect x="-86" y="-129" width="172" height="258" rx="30" fill="#1c2333" stroke="#994357" transform="rotate(-29) translate(-28 0)"/>
+  <rect x="-86" y="-129" width="172" height="258" rx="30" fill="url(#red)"/>
+  <circle r="54" fill="#0b0e14"/><path d="M-13 -24 Q-13 -30 -7 -26 L30 -4 Q36 0 30 4 L-7 26 Q-13 30 -13 24Z" fill="#ff7886"/>
+  <path d="M-53 95H53" stroke="#841c30" stroke-width="5" stroke-linecap="round"/><path d="M-53 95H13" stroke="#fff1f2" stroke-width="5" stroke-linecap="round"/>
+ </g>
+ <g font-family="Segoe UI,Arial,sans-serif">
+  <text x="70" y="90" fill="#ff7886" font-size="15" font-weight="bold" letter-spacing="4">ANDROID   /   VIDEO PLAYER</text>
+  <text x="65" y="181" fill="#f3f6fc" font-size="79" font-weight="bold" letter-spacing="-4">Crimson<tspan fill="#e04f5f">Reel</tspan></text>
+  <text x="70" y="235" fill="#bbc6da" font-size="26">Your private offline cinema.</text>
+  <path d="M70 283H522" stroke="#262f42" stroke-width="5" stroke-linecap="round"/><path d="M70 283H238" stroke="#e04f5f" stroke-width="5" stroke-linecap="round"/><circle cx="238" cy="283" r="7" fill="#e04f5f"/>
+ </g>
+</svg>

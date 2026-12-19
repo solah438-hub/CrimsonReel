@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="midnight_slate">#FF0B0E14</color>
+    <color name="deep_slate">#FF131823</color>
+    <color name="graphite_slate">#FF1C2333</color>
+    <color name="soft_crimson">#FFE04F5F</color>
+    <color name="soft_crimson_bright">#FFF26B7A</color>
+    <color name="crimson_container">#FF3A1B22</color>
+    <color name="notif_outline">#FF283247</color>
+    <color name="notif_track">#FF242D40</color>
+    <color name="ice_white">#FFF1F5F9</color>
+    <color name="cool_silver">#FF94A3B8</color>
+    <color name="black">#FF000000</color>
+    <color name="white">#FFFFFFFF</color>
+</resources>
