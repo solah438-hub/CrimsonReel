@@ -25,6 +25,7 @@ import androidx.compose.ui.text.input.*
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
+import androidx.lifecycle.withResumed
 import com.example.AppLock
 import com.example.LockMethod
 import com.example.reelApp
@@ -33,7 +34,12 @@ import kotlinx.coroutines.*
 private const val STRONG = BiometricManager.Authenticators.BIOMETRIC_STRONG
 
 @Composable
-private fun BiometricButton(guard: AppLock, label: String, success: () -> Unit) {
+private fun BiometricButton(
+    guard: AppLock,
+    label: String,
+    automatic: Boolean = false,
+    success: () -> Unit
+) {
     val activity = LocalContext.current as FragmentActivity
     var message by remember { mutableStateOf("") }
     val current by rememberUpdatedState(success)
@@ -50,14 +56,19 @@ private fun BiometricButton(guard: AppLock, label: String, success: () -> Unit) 
                 }
                 override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
                     active = false
-                    message = errString.toString()
+                    message = when (errorCode) {
+                        BiometricPrompt.ERROR_NEGATIVE_BUTTON, BiometricPrompt.ERROR_USER_CANCELED,
+                        BiometricPrompt.ERROR_CANCELED -> ""
+                        else -> errString.toString()
+                    }
                 }
             })
     }
     DisposableEffect(prompt) {
         onDispose { if (active) { active = false; prompt.cancelAuthentication() } }
     }
-    OutlinedButton(enabled = !active, onClick = {
+    fun authenticate() {
+        if (active || activity.supportFragmentManager.isStateSaved) return
         message = ""
         if (BiometricManager.from(activity).canAuthenticate(STRONG) != BiometricManager.BIOMETRIC_SUCCESS) {
             message = "Set up a supported fingerprint or strong face unlock in Android settings first."
@@ -66,9 +77,23 @@ private fun BiometricButton(guard: AppLock, label: String, success: () -> Unit) 
             active = true
             prompt.authenticate(BiometricPrompt.PromptInfo.Builder()
                 .setTitle(label).setSubtitle("CrimsonReel")
-                .setAllowedAuthenticators(STRONG).setNegativeButtonText("Cancel").build())
+                .setAllowedAuthenticators(STRONG)
+                .setNegativeButtonText(if (automatic) "Use " + guard.method.label else "Cancel").build())
         }
-    }) {
+    }
+    if (automatic) {
+        val session = guard.session
+        LaunchedEffect(prompt, session) {
+            activity.lifecycle.withResumed {
+                if (guard.claimAutomaticPrompt(session)) {
+                    // The previous system prompt can disappear while the app is stopped.
+                    if (promptSession != session) active = false
+                    authenticate()
+                }
+            }
+        }
+    }
+    OutlinedButton(enabled = !active, onClick = ::authenticate) {
         Icon(Icons.Rounded.Fingerprint, null)
         Spacer(Modifier.width(8.dp))
         Text(label)
@@ -216,7 +241,7 @@ fun UnlockScreen(guard: AppLock) {
             Icon(Icons.Rounded.Lock, null, Modifier.size(56.dp).background(MaterialTheme.colorScheme.primaryContainer,
                 CircleShape).padding(14.dp), tint = MaterialTheme.colorScheme.primary)
             Text("CrimsonReel", style = MaterialTheme.typography.displaySmall)
-            if (guard.biometrics) BiometricButton(guard, "Unlock with biometrics") { guard.unlock(guard.session) }
+            if (guard.biometrics) BiometricButton(guard, "Unlock with biometrics", automatic = true) { guard.unlock(guard.session) }
             CredentialEntry(guard, guard.method, false, "Enter your " + guard.method.label) { guard.unlock(guard.session) }
         }
     }

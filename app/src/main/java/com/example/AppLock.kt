@@ -51,6 +51,15 @@ class AppLock(private val context: Context) {
     private val expire = Runnable { if (visible == 0 && enabled) lock() }
     private var epoch by mutableIntStateOf(0)
     val session get() = epoch
+    private var promptedSession: Int? = null
+
+    // Android may resume the activity again when the biometric dialog closes.
+    // Only a new locked visit gets an automatic attempt. Manual retry stays available.
+    fun claimAutomaticPrompt(expectedSession: Int): Boolean {
+        if (!locked || !biometrics || visible == 0 || expectedSession != epoch || promptedSession == epoch) return false
+        promptedSession = epoch
+        return true
+    }
 
     fun enter() {
         timer.removeCallbacks(expire)

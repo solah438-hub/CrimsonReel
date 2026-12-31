@@ -24,6 +24,42 @@ class LockSessionTest {
         return AppLock(context)
     }
 
+    @Test fun automaticPromptRunsOncePerLockedVisit() {
+        val gate = guard(0)
+        gate.enter()
+        assertFalse(gate.claimAutomaticPrompt(gate.session))
+        gate.unlock(gate.session)
+        gate.changeBiometrics(true)
+        assertFalse(gate.claimAutomaticPrompt(gate.session))
+        gate.leave(false)
+        assertFalse(gate.claimAutomaticPrompt(gate.session))
+        gate.enter()
+        val previous = gate.session
+        assertTrue(gate.claimAutomaticPrompt(previous))
+        assertFalse(gate.claimAutomaticPrompt(previous))
+        gate.leave(false)
+        gate.enter()
+        assertFalse(gate.claimAutomaticPrompt(previous))
+        assertTrue(gate.claimAutomaticPrompt(gate.session))
+    }
+
+    @Test fun biometricPromptRespectsGracePeriodAndColdStart() {
+        val gate = guard(30)
+        gate.enter()
+        gate.unlock(gate.session)
+        gate.changeBiometrics(true)
+        gate.leave(false)
+        gate.enter()
+        assertFalse(gate.claimAutomaticPrompt(gate.session))
+        gate.leave(false)
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(31))
+        gate.enter()
+        assertTrue(gate.claimAutomaticPrompt(gate.session))
+        val restarted = AppLock(ApplicationProvider.getApplicationContext())
+        restarted.enter()
+        assertTrue(restarted.claimAutomaticPrompt(restarted.session))
+    }
+
     @Test fun immediateExitRejectsOldUnlockResults() {
         val gate = guard(0)
         gate.enter()
