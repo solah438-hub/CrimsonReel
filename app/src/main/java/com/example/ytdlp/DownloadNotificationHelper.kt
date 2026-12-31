@@ -19,6 +19,9 @@ import com.example.util.FormatUtils
 
 object DownloadNotificationHelper {
 
+    private fun hideDetails(context: Context) =
+        (context.applicationContext as com.example.CrimsonReelApp).appLock.enabled
+
     const val CHANNEL_PROGRESS = "crimsonreel_download_progress"
     const val CHANNEL_COMPLETE = "crimsonreel_download_complete"
     const val CHANNEL_CONTINUE = "crimsonreel_continue_watching"
@@ -96,6 +99,7 @@ object DownloadNotificationHelper {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
+        val displayTitle = if (hideDetails(context)) "CrimsonReel" else title
         val cleanSource = source.trim().ifBlank { "Video" }
         val sourceBadge = cleanSource.uppercase()
         val pct = progressPercent.toInt().coerceIn(0, 100)
@@ -111,7 +115,7 @@ object DownloadNotificationHelper {
 
         val compactViews = RemoteViews(context.packageName, R.layout.notification_download_compact).apply {
             setTextViewText(R.id.notif_source_badge, sourceBadge)
-            setTextViewText(R.id.notif_title, title)
+            setTextViewText(R.id.notif_title, displayTitle)
             setTextViewText(R.id.notif_percent, if (isIndeterminate) "…" else "$pct%")
             setProgressBar(R.id.notif_progress, 100, pct, isIndeterminate)
         }
@@ -120,7 +124,7 @@ object DownloadNotificationHelper {
             setTextViewText(R.id.notif_source_badge, sourceBadge)
             setTextViewText(R.id.notif_queue_label, queueLabel)
             setTextViewText(R.id.notif_percent, if (isIndeterminate) "…" else "$pct%")
-            setTextViewText(R.id.notif_title, title)
+            setTextViewText(R.id.notif_title, displayTitle)
             setProgressBar(R.id.notif_progress, 100, pct, isIndeterminate)
             setTextViewText(R.id.notif_detail, statusLine)
         }
@@ -129,7 +133,7 @@ object DownloadNotificationHelper {
         val fallbackTitle = if (activeCount > 1) {
             "[$cleanSource] Downloading $activeCount videos"
         } else {
-            "[$cleanSource] $title"
+            "[$cleanSource] $displayTitle"
         }
 
         // Omit builder.setProgress(...) so SystemUI does NOT draw a second white bar outside our themed pill
@@ -197,7 +201,7 @@ object DownloadNotificationHelper {
         val views = RemoteViews(context.packageName, R.layout.notification_download_complete).apply {
             setTextViewText(R.id.notif_complete_source, cleanPlatform.uppercase())
             setTextViewText(R.id.notif_complete_status, "Download complete")
-            setTextViewText(R.id.notif_complete_title, title)
+            setTextViewText(R.id.notif_complete_title, if (hideDetails(context)) "CrimsonReel" else title)
         }
 
         val accent = ContextCompat.getColor(context, R.color.soft_crimson)
@@ -205,7 +209,7 @@ object DownloadNotificationHelper {
             .setSmallIcon(R.mipmap.ic_launcher)
             .setColor(accent)
             .setContentTitle("Download complete")
-            .setContentText("$title ($cleanPlatform) — Tap to watch")
+            .setContentText(if (hideDetails(context)) "Open CrimsonReel" else "$title ($cleanPlatform) — Tap to watch")
             .setCustomContentView(views)
             .setCustomBigContentView(views)
             .setAutoCancel(true)
@@ -240,16 +244,16 @@ object DownloadNotificationHelper {
         )
 
         val views = RemoteViews(context.packageName, R.layout.notification_download_failed).apply {
-            setTextViewText(R.id.notif_failed_title, title)
-            setTextViewText(R.id.notif_failed_reason, error.ifBlank { "Tap to retry from Import" })
+            setTextViewText(R.id.notif_failed_title, if (hideDetails(context)) "CrimsonReel" else title)
+            setTextViewText(R.id.notif_failed_reason, if (hideDetails(context)) "Open CrimsonReel to retry" else error.ifBlank { "Tap to retry from Import" })
         }
 
         val accent = ContextCompat.getColor(context, R.color.soft_crimson)
         val notification = NotificationCompat.Builder(context, CHANNEL_COMPLETE)
             .setSmallIcon(R.mipmap.ic_launcher)
             .setColor(accent)
-            .setContentTitle("Download failed: $title")
-            .setContentText(error)
+            .setContentTitle(if (hideDetails(context)) "Download failed" else "Download failed: $title")
+            .setContentText(if (hideDetails(context)) "Open CrimsonReel to retry" else error)
             .setCustomContentView(views)
             .setCustomBigContentView(views)
             .setAutoCancel(true)
@@ -271,7 +275,7 @@ object DownloadNotificationHelper {
     ) {
         ensureChannels(context)
         if (!canPostNotifications(context)) return
-        if (videoId <= 0L) return
+        if (videoId <= 0L || hideDetails(context)) return
 
         val resumeIntent = Intent(context, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP

@@ -26,6 +26,14 @@ CrimsonReel is an Android player for downloaded videos, gallery clips and suppor
 | **Appearance** | Choose Midnight Slate, AMOLED black, Ocean or Iris. Switch between a list and adjustable grids, or reduce motion. |
 | **Player** | Practice gestures, change speed, adjust audio sync and move through your queue. |
 
+## App lock and quick sharing
+
+- Go to **Settings → Security** to set a 4–12 digit PIN or a pattern with at least four dots. Confirm it twice. Add a supported strong Android biometric if you want a second way to unlock.
+- Choose **Immediately**, 15 or 30 seconds, or 1, 5, 15 or 30 minutes after leaving. A cold launch always locks a protected library. Use **Lock now** to end the current session.
+- **Facebook → Share → CrimsonReel → Download** stays available without unlocking. With app lock enabled the external panel saves directly to the library and keeps private playlists hidden. Playing a video opens the protected app.
+- App lock controls access inside CrimsonReel. It does not encrypt downloaded files or prevent access to a shared folder from other apps. Remember your PIN or pattern. There is no email reset.
+- Removing videos keeps files by default. Select **Also delete** to permanently erase selected CrimsonReel downloads. Imported originals and separate Gallery copies stay on the device.
+
 ## Downloads and storage
 
 - Set a preferred quality. Each source determines the available formats. Select another format before starting a download.

@@ -34,7 +34,8 @@ private val groups = listOf(
         Category("Gestures", "Player shortcuts and practice", Icons.Rounded.TouchApp, 0xff9059d5)),
     listOf(Category("Downloads", "Wi-Fi, quality, connections", Icons.Rounded.Download, 0xff138b81),
         Category("Storage", "Video files and cache", Icons.Rounded.Folder, 0xffcc7829)),
-    listOf(Category("Updates", "CrimsonReel " + com.example.BuildConfig.VERSION_NAME, Icons.Rounded.SystemUpdate, 0xff347dc7))
+    listOf(Category("Security", "App lock, biometrics, PIN, pattern", Icons.Rounded.Lock, 0xff23866e),
+        Category("Updates", "CrimsonReel " + com.example.BuildConfig.VERSION_NAME, Icons.Rounded.SystemUpdate, 0xff347dc7))
 )
 
 @Composable

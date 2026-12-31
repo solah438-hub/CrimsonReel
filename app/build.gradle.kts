@@ -16,8 +16,8 @@ android {
     applicationId = "com.aistudio.crimsonreel.qxvkmr"
     minSdk = 24
     targetSdk = 37
-    versionCode = 6
-    versionName = "1.1.2"
+    versionCode = 7
+    versionName = "1.2.0"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
@@ -110,6 +110,7 @@ dependencies {
   implementation(platform(libs.androidx.compose.bom))
   // implementation(platform(libs.firebase.bom))
   // implementation(libs.accompanist.permissions)
+  implementation("androidx.biometric:biometric:1.1.0")
   implementation(libs.androidx.activity.compose)
   // implementation(libs.androidx.camera.camera2)
   // implementation(libs.androidx.camera.core)

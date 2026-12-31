@@ -1,5 +1,7 @@
 package com.example.viewmodel
 
+import com.example.data.repo.eraseDownload
+import com.example.data.repo.isManagedDownload
 import com.example.ytdlp.preferred
 import android.content.Context
 import android.content.Intent
@@ -237,11 +239,28 @@ class LibraryViewModel(
         }
     }
 
-    fun deleteVideos(ids: List<Long>) {
+    fun deleteVideos(targets: List<VideoItem>, erase: Boolean) {
         viewModelScope.launch(Dispatchers.IO) {
-            repository.deleteVideos(ids)
-            _selectedIds.value = emptySet()
-            _feedback.value = "Removed from library (original gallery files kept)"
+            val app = appContext.applicationContext as CrimsonReelApp
+            val (downloads, libraryOnly) = targets.partition { erase && it.isManagedDownload() }
+            val failed = mutableSetOf<Long>()
+            if (libraryOnly.isNotEmpty()) repository.deleteVideos(libraryOnly.map { it.id })
+            for (video in downloads) {
+                try {
+                    if (repository.getVideoById(video.id)?.uriString != video.uriString) continue
+                    app.eraseDownload(video)
+                } catch (cancel: kotlinx.coroutines.CancellationException) {
+                    throw cancel
+                } catch (_: Exception) {
+                    failed += video.id
+                }
+            }
+            _selectedIds.value = failed
+            _feedback.value = when {
+                failed.isNotEmpty() -> "Could not delete " + failed.size + " file(s). Entries kept. Check folder access."
+                downloads.isEmpty() -> "Removed from library. Files kept on device."
+                else -> "Removed from library and deleted " + downloads.size + " downloaded file(s)."
+            }
         }
     }
 

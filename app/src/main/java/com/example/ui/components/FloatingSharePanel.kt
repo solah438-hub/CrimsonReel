@@ -104,6 +104,7 @@ fun FloatingSharePanel(
     ) -> Unit,
     onCreatePlaylist: suspend (String) -> Long,
     onDismiss: () -> Unit,
+    showPlaylists: Boolean = true,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -460,120 +461,125 @@ fun FloatingSharePanel(
                         }
 
                         Spacer(Modifier.height(12.dp))
-                        Text(
-                            text = "Playlist (optional)",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Spacer(Modifier.height(6.dp))
-                        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            item {
-                                FilterChip(
-                                    selected = targetPlaylistId == null && !showCreatePlaylistRow,
-                                    onClick = {
-                                        targetPlaylistId = null
-                                        showCreatePlaylistRow = false
-                                    },
-                                    label = {
-                                        Text("Library Only", style = MaterialTheme.typography.labelSmall)
-                                    },
-                                    colors = FilterChipDefaults.filterChipColors(
-                                        selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                                        selectedLabelColor = MaterialTheme.colorScheme.primary
-                                    )
-                                )
-                            }
-                            item {
-                                FilterChip(
-                                    selected = showCreatePlaylistRow,
-                                    onClick = { showCreatePlaylistRow = !showCreatePlaylistRow },
-                                    leadingIcon = {
-                                        Icon(
-                                            imageVector = Icons.Rounded.Add,
-                                            contentDescription = null,
-                                            modifier = Modifier.size(16.dp)
+                        if (showPlaylists) {
+                            Text(
+                                text = "Playlist (optional)",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Spacer(Modifier.height(6.dp))
+                            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                item {
+                                    FilterChip(
+                                        selected = targetPlaylistId == null && !showCreatePlaylistRow,
+                                        onClick = {
+                                            targetPlaylistId = null
+                                            showCreatePlaylistRow = false
+                                        },
+                                        label = {
+                                            Text("Library Only", style = MaterialTheme.typography.labelSmall)
+                                        },
+                                        colors = FilterChipDefaults.filterChipColors(
+                                            selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                                            selectedLabelColor = MaterialTheme.colorScheme.primary
                                         )
-                                    },
-                                    label = {
-                                        Text("New", style = MaterialTheme.typography.labelSmall)
-                                    },
-                                    colors = FilterChipDefaults.filterChipColors(
-                                        selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                                        selectedLabelColor = MaterialTheme.colorScheme.primary
-                                    ),
-                                    modifier = Modifier.testTag("share_panel_new_playlist_chip")
-                                )
-                            }
-                            items(playlists) { summary ->
-                                FilterChip(
-                                    selected = targetPlaylistId == summary.playlist.id,
-                                    onClick = {
-                                        targetPlaylistId = summary.playlist.id
-                                        showCreatePlaylistRow = false
-                                    },
-                                    label = {
-                                        Text(summary.playlist.name, style = MaterialTheme.typography.labelSmall)
-                                    },
-                                    colors = FilterChipDefaults.filterChipColors(
-                                        selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                                        selectedLabelColor = MaterialTheme.colorScheme.primary
                                     )
-                                )
-                            }
-                        }
-
-                        if (showCreatePlaylistRow) {
-                            Spacer(Modifier.height(8.dp))
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                OutlinedTextField(
-                                    value = newPlaylistName,
-                                    onValueChange = { newPlaylistName = it },
-                                    placeholder = { Text("New playlist name…") },
-                                    singleLine = true,
-                                    shape = RoundedCornerShape(12.dp),
-                                    colors = OutlinedTextFieldDefaults.colors(
-                                        focusedBorderColor = MaterialTheme.colorScheme.primary,
-                                        unfocusedBorderColor = MaterialTheme.colorScheme.outline,
-                                        focusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
-                                        unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainer
-                                    ),
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .testTag("share_panel_new_playlist_input")
-                                )
-                                Button(
-                                    onClick = {
-                                        val cleanName = newPlaylistName.trim()
-                                        if (cleanName.isNotEmpty() && !isCreatingPlaylist) {
-                                            isCreatingPlaylist = true
-                                            scope.launch {
-                                                val createdId = onCreatePlaylist(cleanName)
-                                                isCreatingPlaylist = false
-                                                if (createdId > 0L) {
-                                                    targetPlaylistId = createdId
-                                                    newPlaylistName = ""
-                                                    showCreatePlaylistRow = false
-                                                }
-                                            }
-                                        }
-                                    },
-                                    enabled = newPlaylistName.isNotBlank() && !isCreatingPlaylist,
-                                    colors = ButtonDefaults.buttonColors(
-                                        containerColor = MaterialTheme.colorScheme.primary,
-                                        contentColor = MaterialTheme.colorScheme.onPrimary
-                                    ),
-                                    shape = RoundedCornerShape(12.dp),
-                                    modifier = Modifier.testTag("share_panel_create_playlist_button")
-                                ) {
-                                    Text("Create")
+                                }
+                                item {
+                                    FilterChip(
+                                        selected = showCreatePlaylistRow,
+                                        onClick = { showCreatePlaylistRow = !showCreatePlaylistRow },
+                                        leadingIcon = {
+                                            Icon(
+                                                imageVector = Icons.Rounded.Add,
+                                                contentDescription = null,
+                                                modifier = Modifier.size(16.dp)
+                                            )
+                                        },
+                                        label = {
+                                            Text("New", style = MaterialTheme.typography.labelSmall)
+                                        },
+                                        colors = FilterChipDefaults.filterChipColors(
+                                            selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                                            selectedLabelColor = MaterialTheme.colorScheme.primary
+                                        ),
+                                        modifier = Modifier.testTag("share_panel_new_playlist_chip")
+                                    )
+                                }
+                                items(playlists) { summary ->
+                                    FilterChip(
+                                        selected = targetPlaylistId == summary.playlist.id,
+                                        onClick = {
+                                            targetPlaylistId = summary.playlist.id
+                                            showCreatePlaylistRow = false
+                                        },
+                                        label = {
+                                            Text(summary.playlist.name, style = MaterialTheme.typography.labelSmall)
+                                        },
+                                        colors = FilterChipDefaults.filterChipColors(
+                                            selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                                            selectedLabelColor = MaterialTheme.colorScheme.primary
+                                        )
+                                    )
                                 }
                             }
-                        }
 
+                            if (showCreatePlaylistRow) {
+                                Spacer(Modifier.height(8.dp))
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    OutlinedTextField(
+                                        value = newPlaylistName,
+                                        onValueChange = { newPlaylistName = it },
+                                        placeholder = { Text("New playlist name…") },
+                                        singleLine = true,
+                                        shape = RoundedCornerShape(12.dp),
+                                        colors = OutlinedTextFieldDefaults.colors(
+                                            focusedBorderColor = MaterialTheme.colorScheme.primary,
+                                            unfocusedBorderColor = MaterialTheme.colorScheme.outline,
+                                            focusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                                            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainer
+                                        ),
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .testTag("share_panel_new_playlist_input")
+                                    )
+                                    Button(
+                                        onClick = {
+                                            val cleanName = newPlaylistName.trim()
+                                            if (cleanName.isNotEmpty() && !isCreatingPlaylist) {
+                                                isCreatingPlaylist = true
+                                                scope.launch {
+                                                    val createdId = onCreatePlaylist(cleanName)
+                                                    isCreatingPlaylist = false
+                                                    if (createdId > 0L) {
+                                                        targetPlaylistId = createdId
+                                                        newPlaylistName = ""
+                                                        showCreatePlaylistRow = false
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        enabled = newPlaylistName.isNotBlank() && !isCreatingPlaylist,
+                                        colors = ButtonDefaults.buttonColors(
+                                            containerColor = MaterialTheme.colorScheme.primary,
+                                            contentColor = MaterialTheme.colorScheme.onPrimary
+                                        ),
+                                        shape = RoundedCornerShape(12.dp),
+                                        modifier = Modifier.testTag("share_panel_create_playlist_button")
+                                    ) {
+                                        Text("Create")
+                                    }
+                                }
+                            }
+
+                        } else {
+                            Text("Saves directly to your library", style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
                         Spacer(Modifier.height(16.dp))
 
                         Row(

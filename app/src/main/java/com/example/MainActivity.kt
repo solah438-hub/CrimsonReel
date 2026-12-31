@@ -3,7 +3,9 @@ package com.example
 import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
-import androidx.activity.ComponentActivity
+import androidx.fragment.app.FragmentActivity
+import android.view.WindowManager
+import com.example.ui.screens.UnlockScreen
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -18,7 +20,7 @@ import com.example.viewmodel.PlaylistViewModel
 import com.example.viewmodel.SettingsViewModel
 import com.example.ytdlp.DownloadNotificationHelper
 
-class MainActivity : ComponentActivity() {
+class MainActivity : FragmentActivity() {
 
     private val appInstance by lazy { application as CrimsonReelApp }
     private val vmFactory by lazy { CrimsonReelViewModelFactory(appInstance) }
@@ -39,29 +41,68 @@ class MainActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT)
         )
         handleIncomingIntent(intent)
+        protectWindow(appInstance.appLock.enabled)
 
         setContent {
             CrimsonReelTheme {
-                com.example.ui.screens.FolderChooser(firstRun = true)
-                if (appInstance.options.folderChosen == 1) com.example.ui.screens.UpdateNotice()
-                CrimsonReelRoot(
-                    libraryVm = libraryVm,
-                    playlistVm = playlistVm,
-                    importVm = importVm,
-                    settingsVm = settingsVm,
-                    playerController = appInstance.playerController,
-                    ytDlpManager = appInstance.ytDlpManager,
-                    downloadManager = appInstance.downloadManager,
-                    repository = appInstance.repository,
-                    sharedLinkEvent = sharedLinkState.value,
-                    onSharedLinkConsumed = { sharedLinkState.value = null },
-                    openVideoIdEvent = openVideoIdState.value,
-                    onOpenVideoIdConsumed = { openVideoIdState.value = null },
-                    openRouteEvent = openRouteState.value,
-                    onOpenRouteConsumed = { openRouteState.value = null }
-                )
+                val guard = appInstance.appLock
+                val enabled = guard.enabled
+                val locked = guard.locked
+                androidx.compose.runtime.SideEffect {
+                    protectWindow(enabled)
+                    lockScreenRendered = locked
+                    if (locked == guard.locked) window.decorView.alpha = 1f
+                }
+                if (locked) {
+                    UnlockScreen(guard)
+                } else {
+                    com.example.ui.screens.FolderChooser(firstRun = true)
+                    if (appInstance.options.folderChosen == 1) com.example.ui.screens.UpdateNotice()
+                    CrimsonReelRoot(
+                        libraryVm = libraryVm,
+                        playlistVm = playlistVm,
+                        importVm = importVm,
+                        settingsVm = settingsVm,
+                        playerController = appInstance.playerController,
+                        ytDlpManager = appInstance.ytDlpManager,
+                        downloadManager = appInstance.downloadManager,
+                        repository = appInstance.repository,
+                        sharedLinkEvent = sharedLinkState.value,
+                        onSharedLinkConsumed = { sharedLinkState.value = null },
+                        openVideoIdEvent = openVideoIdState.value,
+                        onOpenVideoIdConsumed = { openVideoIdState.value = null },
+                        openRouteEvent = openRouteState.value,
+                        onOpenRouteConsumed = { openRouteState.value = null }
+                    )
+                }
             }
         }
+    }
+
+    private fun protectWindow(enabled: Boolean) {
+        if (enabled) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        else window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+    }
+
+    override fun onStart() {
+        appInstance.appLock.enter()
+        if (appInstance.appLock.locked) window.decorView.alpha = 0f
+        super.onStart()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (!appInstance.appLock.locked) window.decorView.alpha = 1f
+        else window.decorView.post { if (lockScreenRendered) window.decorView.alpha = 1f }
+    }
+
+    private var lockScreenRendered = false
+
+    override fun onStop() {
+        val guard = appInstance.appLock
+        if (guard.enabled) window.decorView.alpha = 0f
+        guard.leave(isChangingConfigurations)
+        super.onStop()
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -82,7 +123,14 @@ class MainActivity : ComponentActivity() {
         if (intent.action == Intent.ACTION_SEND && intent.type == "text/plain") {
             val text = intent.getStringExtra(Intent.EXTRA_TEXT)
             if (!text.isNullOrBlank()) {
-                sharedLinkState.value = text
+                if (appInstance.appLock.enabled) {
+                    startActivity(Intent(this, SharePanelActivity::class.java).apply {
+                        action = Intent.ACTION_SEND
+                        type = "text/plain"
+                        putExtra(Intent.EXTRA_TEXT, text)
+                    })
+                    intent.removeExtra(Intent.EXTRA_TEXT)
+                } else sharedLinkState.value = text
             }
         }
         val videoId = intent.getLongExtra(DownloadNotificationHelper.EXTRA_OPEN_VIDEO_ID, -1L)

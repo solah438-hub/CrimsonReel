@@ -120,6 +120,7 @@ fun SettingsScreen(
                         options.reduced == 1, { options.reduced = if (it) 1 else 0 }, "reduce_motion")
                 }
             }
+            if (section == "Security") item { SecuritySettings() }
             if (section == "Updates") item { UpdatePanel() }
             if (section == "Downloads" || section == "Storage") item { FolderChooser() }
             if (section == "Downloads") item {

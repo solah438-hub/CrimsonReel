@@ -22,6 +22,7 @@ import kotlinx.coroutines.launch
 
 class CrimsonReelApp : Application(), ImageLoaderFactory {
 
+    val appLock by lazy { AppLock(this) }
     val options by lazy { Options(this) }
 
     lateinit var database: CrimsonReelDatabase

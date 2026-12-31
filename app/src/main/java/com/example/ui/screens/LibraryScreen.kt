@@ -2,6 +2,8 @@
 
 package com.example.ui.screens
 
+import com.example.data.repo.isManagedDownload
+import androidx.compose.foundation.selection.toggleable
 import com.example.ui.components.origin
 import com.example.ui.components.LocalPlayerMotion
 import com.example.ui.components.rememberOrigin
@@ -135,7 +137,7 @@ fun LibraryScreen(
     onBatch: (List<Long>, String) -> Unit,
     onAddToPlaylist: (playlistId: Long, videoIds: List<Long>) -> Unit,
     onCreatePlaylistAndAdd: (name: String, videoIds: List<Long>) -> Unit,
-    onDeleteVideos: (List<Long>) -> Unit,
+    onDeleteVideos: (List<VideoItem>, Boolean) -> Unit,
     onRenameVideo: (VideoItem, String) -> Unit,
     onResetPosition: (Long) -> Unit,
     onShareVideo: (VideoItem) -> Unit,
@@ -725,25 +727,47 @@ fun LibraryScreen(
     pendingDeleteVideos?.let { targets ->
         val count = targets.size
         val titleText = if (count == 1) "Remove from library?" else "Remove $count videos?"
+        val eligible = targets.filter { it.isManagedDownload() }
+        var erase by remember(targets) { mutableStateOf(false) }
         val bodyText = if (count == 1) {
-            "\"${targets.first().title}\" will be removed from your library and playlists. The original file in your gallery won't be deleted."
+            targets.first().title + " will be removed from your library and playlists."
         } else {
-            "$count selected videos will be removed from your library and playlists. Original files in your gallery won't be deleted."
+            "$count videos will be removed from your library and playlists."
         }
         AlertDialog(
             onDismissRequest = { pendingDeleteVideos = null },
             containerColor = MaterialTheme.colorScheme.surfaceContainer,
             title = { Text(titleText) },
-            text = { Text(bodyText) },
+            text = {
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    Text(bodyText)
+                    if (eligible.isNotEmpty()) {
+                        val size = eligible.sumOf { it.fileSizeBytes }
+                        val label = if (eligible.size == 1) "Also delete the downloaded file from this device"
+                            else "Also delete " + eligible.size + " downloaded files from this device"
+                        Row(Modifier.fillMaxWidth().toggleable(value = erase,
+                            role = androidx.compose.ui.semantics.Role.Checkbox, onValueChange = { erase = it })
+                            .padding(vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                            androidx.compose.material3.Checkbox(checked = erase, onCheckedChange = null)
+                            Text(label + if (size > 0) " (" + FormatUtils.formatBytes(size) + ")" else "",
+                                modifier = Modifier.padding(start = 12.dp))
+                        }
+                    }
+                    Text(if (erase) "Permanent deletion from the download folder. Separate gallery copies and imported videos are kept."
+                        else "Files on your device will be kept.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (erase) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            },
             confirmButton = {
                 TextButton(
                     onClick = {
-                        onDeleteVideos(targets.map { it.id })
+                        onDeleteVideos(targets, erase)
                         pendingDeleteVideos = null
                     },
                     modifier = Modifier.testTag("confirm_remove_button")
                 ) {
-                    Text("Remove", color = MaterialTheme.colorScheme.error)
+                    Text(if (erase) "Remove and delete" else "Remove", color = MaterialTheme.colorScheme.error)
                 }
             },
             dismissButton = {

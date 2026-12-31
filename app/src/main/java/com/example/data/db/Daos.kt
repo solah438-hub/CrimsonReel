@@ -163,6 +163,9 @@ interface PlaylistDao {
 
 @Dao
 interface DownloadJobDao {
+    @Query("DELETE FROM download_jobs WHERE outputPath = :path AND status = 'COMPLETED'")
+    suspend fun forgetFile(path: String)
+
     @Query("SELECT * FROM download_jobs ORDER BY createdAt DESC")
     fun observeAll(): Flow<List<DownloadJob>>
 

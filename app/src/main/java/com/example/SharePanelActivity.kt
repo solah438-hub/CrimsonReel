@@ -40,8 +40,11 @@ class SharePanelActivity : ComponentActivity() {
 
         setContent {
             CrimsonReelTheme {
-                val playlists by appInstance.repository.playlistSummaries
-                    .collectAsStateWithLifecycle(initialValue = emptyList())
+                // A share is a write-only entry point. It never unlocks the main activity
+                // or extends its timeout. Avoid querying private collections while protected.
+                val privateShare = appInstance.appLock.enabled
+                val playlists = if (privateShare) emptyList() else appInstance.repository.playlistSummaries
+                    .collectAsStateWithLifecycle(initialValue = emptyList()).value
                 val sharedText = sharedTextState.value
 
                 if (!sharedText.isNullOrBlank()) {
@@ -49,6 +52,7 @@ class SharePanelActivity : ComponentActivity() {
                         sharedText = sharedText,
                         ytDlpManager = appInstance.ytDlpManager,
                         playlists = playlists,
+                        showPlaylists = !privateShare,
                         onStartBackgroundDownload = { info, customTitle, format, playlistId ->
                             val label = customTitle.trim().ifEmpty { info.title }
                             appInstance.downloadManager.enqueueDownload(
