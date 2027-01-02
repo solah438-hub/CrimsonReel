@@ -30,7 +30,7 @@ CrimsonReel is an Android player for downloaded videos, gallery clips and suppor
 
 - While the player is open, use your headphones’ play/pause gesture or button. Supported volume controls adjust media volume. Closing the player or leaving the app releases playback controls.
 - The player keeps the screen awake. Under **Settings → Playback**, choose when to ask **Still watching?** after a pause. The default is 5 minutes. Choose **Never** to keep the screen awake indefinitely.
-- Select **Keep paused** to restart the timer or resume playback from your headphones. After 30 seconds without a response, CrimsonReel saves your place and closes the video. With app lock enabled, the app locks immediately. Otherwise Android’s usual screen timeout applies.
+- Tap **Resume playback** to continue immediately or **Keep paused** to restart the timer. You can also resume with your headphones. After 30 seconds without a response, CrimsonReel saves your place and closes the video. With app lock enabled, the app locks immediately. Otherwise Android’s usual screen timeout applies.
 
 ## App lock and quick sharing
 
@@ -49,7 +49,7 @@ CrimsonReel is an Android player for downloaded videos, gallery clips and suppor
 
 ## Updates and privacy
 
-The app checks the [GitHub Releases API](https://docs.github.com/en/rest/releases/releases) on launch once a day after a successful check. You can also check manually. Update downloads require your action. The app verifies the SHA-256 digest, package ID, version and signing certificate before opening Android’s installer.
+The app checks the [GitHub Releases API](https://docs.github.com/en/rest/releases/releases) on launch once a day after a successful check. Open **Settings → Updates** to check again, read the installed changelog offline and preview changes in the next available version. The progress ring tracks downloaded bytes. After verification, Android asks you to confirm installation. Update downloads require your action. The app verifies the SHA-256 digest, package ID, version and signing certificate before opening Android’s installer.
 
 Resolving remote links contacts the source service. The app cannot make unavailable or access-restricted videos downloadable.
 

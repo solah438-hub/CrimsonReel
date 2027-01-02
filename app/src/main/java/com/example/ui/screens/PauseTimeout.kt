@@ -1,5 +1,9 @@
 package com.example.ui.screens
 
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.Button
+import androidx.compose.ui.Modifier
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -21,7 +25,7 @@ internal suspend fun awaitPauseTimeout(minutes: Int, tick: (Int) -> Unit, onTime
 }
 
 @Composable
-internal fun PauseTimeout(minutes: Int, lockEnabled: Boolean, onClose: () -> Unit, onTimeout: () -> Unit) {
+internal fun PauseTimeout(minutes: Int, lockEnabled: Boolean, onResume: () -> Unit, onClose: () -> Unit, onTimeout: () -> Unit) {
     val owner = LocalLifecycleOwner.current
     val expire by rememberUpdatedState(onTimeout)
     var seconds by remember { mutableIntStateOf(0) }
@@ -45,7 +49,14 @@ internal fun PauseTimeout(minutes: Int, lockEnabled: Boolean, onClose: () -> Uni
                 Text("We’ll save your place and $action in $seconds s.")
             },
             confirmButton = {
-                TextButton(onClick = { seconds = 0; reset++ }) { Text("Keep paused") }
+                Column(Modifier.fillMaxWidth()) {
+                    Button(onClick = { seconds = 0; reset++; onResume() }, modifier = Modifier.fillMaxWidth()) {
+                        Text("Resume playback")
+                    }
+                    TextButton(onClick = { seconds = 0; reset++ }, modifier = Modifier.fillMaxWidth()) {
+                        Text("Keep paused")
+                    }
+                }
             },
             dismissButton = { TextButton(onClick = onClose) { Text("Close video") } }
         )

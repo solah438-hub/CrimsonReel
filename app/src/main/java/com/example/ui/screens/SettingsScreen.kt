@@ -584,7 +584,7 @@ fun SettingsScreen(
 }
 
 @Composable
-private fun SettingsGroupCard(
+internal fun SettingsGroupCard(
     title: String,
     content: @Composable () -> Unit
 ) {

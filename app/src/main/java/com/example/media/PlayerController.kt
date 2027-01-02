@@ -350,16 +350,17 @@ class PlayerController(
 
     fun togglePlayPause() {
         val player = _exoPlayer ?: return
-        if (_uiState.value.isEnded) {
+        if (player.isPlaying) player.pause() else resumePlayback()
+    }
+
+    fun resumePlayback() {
+        val player = _exoPlayer ?: return
+        if (player.playbackState == Player.STATE_ENDED) {
+            cancelCountdown()
             player.seekTo(0L)
-            player.play()
-            return
         }
-        if (player.isPlaying) {
-            player.pause()
-        } else {
-            player.play()
-        }
+        if (player.playbackState == Player.STATE_IDLE) player.prepare()
+        player.play()
     }
 
     fun pause() {

@@ -4,6 +4,7 @@ import com.example.data.db.VideoItem
 import com.example.data.prefs.savedSwipeSeek
 import com.example.ui.components.watchLabel
 import com.example.ui.screens.newer
+import com.example.ui.screens.releaseNotes
 import com.example.ytdlp.ResolvedFormat
 import com.example.ytdlp.ResolvedMediaInfo
 import com.example.ytdlp.preferred
@@ -28,6 +29,20 @@ class ReleaseTest {
         assertEquals("1:00:00", halfway.watchLabel())
         assertEquals(0.5f, halfway.progressFraction, 0.0001f)
         assertEquals("Done", halfway.copy(isCompleted = true).watchLabel())
+    }
+
+    @Test fun changelogKeepsChangesAndOmitsReleasePackaging() {
+        val body = """
+            ## CrimsonReel 1.2.4
+            - **Resume** playback
+            * Animated download
+
+            Install over the previous signed version to retain your library and settings.
+            SHA-256: abc
+        """.trimIndent()
+        assertEquals(listOf("Resume playback", "Animated download"), releaseNotes(body))
+        assertTrue(releaseNotes("").isEmpty())
+        assertEquals(40, releaseNotes("- item\n".repeat(100)).size)
     }
 
     @Test fun updateVersionsUseNumericComponents() {

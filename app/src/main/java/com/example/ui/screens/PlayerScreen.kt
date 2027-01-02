@@ -115,7 +115,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -240,7 +240,9 @@ fun PlayerScreen(
     if (!hasExited && options.tutorial != 1 && !uiState.isPlaying &&
         options.pauseMinutes > 0 && uiState.upNextCountdownSec == null) {
         androidx.compose.runtime.key(uiState.currentVideo?.id, uiState.positionMs) {
-            PauseTimeout(options.pauseMinutes, guard.enabled, onClose = { exitPlayer() }) {
+            PauseTimeout(options.pauseMinutes, guard.enabled, onResume = {
+                if (!hasExited) playerController.resumePlayback()
+            }, onClose = { exitPlayer() }) {
                 if (playerController.exoPlayer?.isPlaying != true && !hasExited) {
                     exitPlayer()
                     guard.lockAfterInactivity()

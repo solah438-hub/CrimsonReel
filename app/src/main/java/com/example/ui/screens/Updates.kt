@@ -6,7 +6,22 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.*
+import androidx.compose.animation.core.*
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.text.style.TextAlign
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.withResumed
+import com.example.R
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -27,7 +42,15 @@ import javax.net.ssl.HttpsURLConnection
 
 private const val REPO = "solah438-hub/CrimsonReel"
 private val downloadLock = Mutex()
-private data class Release(val version: String, val url: String, val size: Long, val digest: String)
+private data class Release(val version: String, val url: String, val size: Long, val digest: String, val notes: List<String>)
+
+internal fun releaseNotes(body: String): List<String> = body.lineSequence()
+    .map { it.trim() }
+    .filterNot { it.isBlank() || it.startsWith("#") || it.startsWith("SHA-256:", true) ||
+        it.startsWith("Install over the previous") || it.startsWith("**Full Changelog") }
+    .map { it.removePrefix("- ").removePrefix("* ").removePrefix("• ")
+        .replace("**", "").replace("`", "").trim().take(600) }
+    .filter { it.isNotEmpty() }.take(40).toList()
 
 internal fun newer(version: String, installed: String): Boolean {
     fun parts(s: String) = s.removePrefix("v").split(".").map { it.toInt() }.also { require(it.size == 3) }
@@ -56,11 +79,11 @@ private suspend fun latest() = withContext(Dispatchers.IO) {
     val apk = (0 until assets.length()).map { assets.getJSONObject(it) }.first { it.getString("name") == "CrimsonReel.apk" }
     val url = apk.getString("browser_download_url")
     require(url == "https://github.com/$REPO/releases/download/$tag/CrimsonReel.apk")
-    Release(tag.drop(1), url, apk.getLong("size"), apk.getString("digest"))
+    Release(tag.drop(1), url, apk.getLong("size"), apk.getString("digest"), releaseNotes(json.optString("body", "")))
 }
 
 @Suppress("DEPRECATION")
-private suspend fun download(context: Context, release: Release, progress: (Float) -> Unit) = withContext(Dispatchers.IO) {
+private suspend fun download(context: Context, release: Release, progress: (Long) -> Unit) = withContext(Dispatchers.IO) {
     downloadLock.withLock {
         val folder = File(context.cacheDir, "updates").apply { mkdirs() }
         val file = File(folder, "update.part")
@@ -80,7 +103,7 @@ private suspend fun download(context: Context, release: Release, progress: (Floa
                         require(count <= release.size)
                         hash.update(buffer, 0, n)
                         out.write(buffer, 0, n)
-                        progress(count.toFloat() / release.size)
+                        progress(count)
                     }
                 }
             }
@@ -104,10 +127,10 @@ private suspend fun download(context: Context, release: Release, progress: (Floa
     }
 }
 
-private fun install(context: Context, file: File) {
+private fun installer(context: Context, file: File): Intent {
     val uri = FileProvider.getUriForFile(context, context.packageName + ".fileprovider", file)
-    context.startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(uri, "application/vnd.android.package-archive")
-        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
+    return Intent(Intent.ACTION_VIEW).setDataAndType(uri, "application/vnd.android.package-archive")
+        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
 }
 
 @Composable
@@ -125,7 +148,7 @@ fun UpdateNotice() {
     }
     notice?.let { release ->
         AlertDialog(onDismissRequest = { notice = null }, title = { Text("Update available") },
-            text = { UpdatePanelContent(release) }, confirmButton = { TextButton(onClick = { notice = null }) { Text("Close") } })
+            text = { Column(Modifier.verticalScroll(rememberScrollState())) { UpdatePanelContent(release) } }, confirmButton = { TextButton(onClick = { notice = null }) { Text("Close") } })
     }
 }
 
@@ -136,40 +159,170 @@ fun UpdatePanel() = UpdatePanelContent(null)
 private fun UpdatePanelContent(initial: Release?) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val owner = LocalLifecycleOwner.current
+    val reduced = com.example.reelApp().options.reduced == 1
+    val installedNotes = remember {
+        context.resources.openRawResource(R.raw.changelog).bufferedReader().use { releaseNotes(it.readText()) }
+    }
     var release by remember { mutableStateOf(initial) }
-    var message by remember { mutableStateOf("Checks GitHub Releases once a day on launch.") }
-    var busy by remember { mutableStateOf(false) }
-    var progress by remember { mutableFloatStateOf(0f) }
+    var stage by remember { mutableStateOf(if (initial == null) Stage.Checking else Stage.Available) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var received by remember { mutableLongStateOf(0L) }
     var ready by remember { mutableStateOf<File?>(null) }
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("CrimsonReel " + BuildConfig.VERSION_NAME, style = MaterialTheme.typography.titleLarge)
-        release?.let { Text("Available  ·  " + it.version + "  ·  " + FormatUtils.formatBytes(it.size)) }
-        Text(message)
-        if (busy) LinearProgressIndicator(progress = { progress })
-        Button(enabled = !busy, onClick = {
-            scope.launch {
-                busy = true
-                try {
-                    val target = release
-                    if (target == null) {
-                        message = "Checking GitHub…"
-                        release = latest()
-                        message = if (release == null) "You're up to date." else "Android will ask before installation."
-                    } else if (Build.VERSION.SDK_INT >= 26 && !context.packageManager.canRequestPackageInstalls()) {
-                        message = "Allow installs from CrimsonReel, then return and tap Download."
-                        context.startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + context.packageName)))
-                    } else {
-                        message = "Downloading and verifying…"
-                        val apk = ready?.takeIf { it.exists() } ?: download(context, target) { progress = it }
-                        ready = apk
-                        message = "Verified. Confirm installation in Android."
-                        install(context, apk)
-                    }
-                } catch (e: Exception) {
-                    if (e is CancellationException) throw e
-                    message = "Update unavailable. Check your connection or try again later."
-                } finally { busy = false }
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+        // Android replaces this process after a successful update. A return is not proof of success.
+        stage = if (ready != null) Stage.Ready else if (release != null) Stage.Available else Stage.Current
+    }
+
+    suspend fun checkRelease() {
+        stage = Stage.Checking
+        error = null
+        try {
+            release = latest()
+            stage = if (release == null) Stage.Current else Stage.Available
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            stage = Stage.Offline
+        }
+    }
+    LaunchedEffect(Unit) { if (initial == null) checkRelease() }
+
+    fun update() {
+        if (stage.busy) return
+        scope.launch {
+            val target = release ?: return@launch checkRelease()
+            error = null
+            try {
+                if (Build.VERSION.SDK_INT >= 26 && !context.packageManager.canRequestPackageInstalls()) {
+                    error = "Allow installs from CrimsonReel, then return and try again."
+                    context.startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                        Uri.parse("package:" + context.packageName)))
+                    return@launch
+                }
+                val apk = ready?.takeIf { it.exists() } ?: run {
+                    ready = null
+                    received = 0L
+                    stage = Stage.Downloading
+                    download(context, target) { bytes ->
+                        received = bytes
+                        if (bytes == target.size) stage = Stage.Verifying
+                    }.also { ready = it }
+                }
+                stage = Stage.Opening
+                if (!reduced) delay(450)
+                owner.lifecycle.withResumed { launcher.launch(installer(context, apk)) }
+            } catch (e: Exception) {
+                if (e is CancellationException) throw e
+                error = when (stage) {
+                    Stage.Verifying -> "Couldn’t verify this update. Download it again."
+                    Stage.Opening -> "Couldn’t open the installer. Try again."
+                    Stage.Downloading -> "Download stopped. Check your connection and available storage."
+                    else -> "Allow installs from CrimsonReel in Android settings."
+                }
+                stage = if (ready != null) Stage.Ready else Stage.Available
             }
-        }) { Text(if (release == null) "Check for updates" else if (ready == null) "Download update" else "Install update") }
+        }
+    }
+
+    val target = release
+    val fraction = if (target == null || target.size <= 0) 0f else
+        (received.toDouble() / target.size).toFloat().coerceIn(0f, 1f)
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(18.dp)) {
+        Surface(shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainerLow) {
+            Column(Modifier.fillMaxWidth().padding(18.dp), horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                UpdateEmblem(stage, fraction, reduced)
+                Text(stage.title, style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
+                Text(when (stage) {
+                    Stage.Downloading -> FormatUtils.formatBytes(received) + " of " + FormatUtils.formatBytes(target!!.size)
+                    Stage.Verifying -> "Checking the file and signing certificate"
+                    Stage.Opening -> "Confirm the update in Android"
+                    Stage.Offline -> "Check your connection and try again"
+                    else -> if (target != null) "Version "+target.version+"  ·  "+FormatUtils.formatBytes(target.size)
+                        else "CrimsonReel "+BuildConfig.VERSION_NAME
+                }, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center)
+                error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium) }
+                Button(onClick = ::update, enabled = !stage.busy, modifier = Modifier.fillMaxWidth()) {
+                    Text(when {
+                        stage.busy -> stage.action
+                        ready != null -> "Install update"
+                        target != null -> "Download update"
+                        else -> "Check for updates"
+                    })
+                }
+            }
+        }
+        if (target != null) {
+            Changes("What’s new · "+target.version, target.notes)
+        }
+        if (initial == null) {
+            Changes("Installed · "+BuildConfig.VERSION_NAME, installedNotes)
+            Text("CrimsonReel also checks GitHub Releases once a day on launch.",
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 12.dp))
+        }
+    }
+}
+
+private enum class Stage(val title: String, val action: String = "") {
+    Checking("Checking for updates", "Checking…"),
+    Current("You’re up to date"),
+    Offline("Can’t reach GitHub"),
+    Available("Update available"),
+    Downloading("Downloading update", "Downloading…"),
+    Verifying("Verifying update", "Verifying…"),
+    Opening("Opening installer", "Waiting for Android…"),
+    Ready("Ready to install");
+
+    val busy get() = action.isNotEmpty()
+}
+
+@Composable
+private fun UpdateEmblem(stage: Stage, fraction: Float, reduced: Boolean) {
+    val color = MaterialTheme.colorScheme.primary
+    val progress by animateFloatAsState(fraction, if (reduced) snap() else tween(180), label = "APK progress")
+    Box(Modifier.size(88.dp), contentAlignment = Alignment.Center) {
+        Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primaryContainer, modifier = Modifier.size(76.dp)) {}
+        if (stage == Stage.Downloading) {
+            CircularProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxSize(),
+                color = color, trackColor = color.copy(alpha = 0.15f))
+        } else if (stage.busy && !reduced) {
+            CircularProgressIndicator(Modifier.fillMaxSize(), color = color)
+        }
+        AnimatedContent(stage, transitionSpec = {
+            if (reduced) fadeIn(tween(60)) togetherWith fadeOut(tween(60))
+            else (scaleIn(initialScale = 0.72f) + fadeIn(tween(200))) togetherWith
+                (scaleOut(targetScale = 1.12f) + fadeOut(tween(130)))
+        }, contentAlignment = Alignment.Center, label = "Update status") { state ->
+            val tint = MaterialTheme.colorScheme.onPrimaryContainer
+            if (state == Stage.Downloading) {
+                Text((fraction * 100).toInt().toString()+"%", color = tint, style = MaterialTheme.typography.titleMedium)
+            } else {
+                Icon(when (state) {
+                    Stage.Current -> Icons.Rounded.Check
+                    Stage.Offline -> Icons.Rounded.CloudOff
+                    Stage.Available -> Icons.Rounded.Download
+                    Stage.Verifying -> Icons.Rounded.VerifiedUser
+                    Stage.Opening, Stage.Ready -> Icons.Rounded.InstallMobile
+                    else -> Icons.Rounded.Sync
+                }, null, tint = tint, modifier = Modifier.size(34.dp))
+            }
+        }
+    }
+}
+
+@Composable
+private fun Changes(title: String, notes: List<String>) {
+    SettingsGroupCard(title) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            if (notes.isEmpty()) Text("No release notes were published.")
+            notes.forEach { note ->
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("•", color = MaterialTheme.colorScheme.primary)
+                    Text(note, style = MaterialTheme.typography.bodyMedium)
+                }
+            }
+        }
     }
 }
