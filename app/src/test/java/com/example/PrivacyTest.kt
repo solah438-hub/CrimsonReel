@@ -5,6 +5,7 @@ import com.example.data.db.VideoSourceType
 import com.example.data.repo.checkedDownload
 import com.example.data.repo.isManagedDownload
 import com.example.ui.screens.addDot
+import com.example.ui.screens.unlockPhase
 import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
@@ -12,6 +13,12 @@ import org.junit.rules.TemporaryFolder
 
 class PrivacyTest {
     @get:Rule val temp = TemporaryFolder()
+
+    @Test fun unlockStagesStayWithinTheirIntervals() {
+        assertEquals(0f, unlockPhase(0f, 0.32f, 0.96f), 0f)
+        assertEquals(0.5f, unlockPhase(0.64f, 0.32f, 0.96f), 0.001f)
+        assertEquals(1f, unlockPhase(1f, 0.32f, 0.96f), 0f)
+    }
 
     @Test fun credentialsHaveSeparateRules() {
         assertTrue(LockMethod.PIN.accepts("0007"))

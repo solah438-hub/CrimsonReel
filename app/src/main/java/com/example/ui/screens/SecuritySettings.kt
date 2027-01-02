@@ -8,7 +8,6 @@ import androidx.compose.foundation.*
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -18,6 +17,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.*
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.*
@@ -174,6 +174,7 @@ private fun PatternPad(value: String, change: (String) -> Unit) {
 @Composable
 private fun CredentialEntry(
     guard: AppLock, type: LockMethod, creating: Boolean, title: String,
+    unlocking: Boolean = false,
     submit: suspend (String) -> Unit
 ) {
     var value by remember { mutableStateOf("") }
@@ -227,22 +228,40 @@ private fun CredentialEntry(
     if (wait > 0 || error.isNotBlank()) Text(if (wait > 0) "Try again in $wait seconds" else error,
         color = MaterialTheme.colorScheme.error)
     Button(onClick = ::send, enabled = ready, modifier = Modifier.fillMaxWidth()) {
-        Text(if (creating && first != null) "Save " + type.label else if (guard.locked) "Unlock" else "Continue")
+        Text(if (creating && first != null) "Save " + type.label else if (unlocking) "Unlock" else "Continue")
     }
 }
 
 @Composable
-fun UnlockScreen(guard: AppLock) {
+fun UnlockScreen(guard: AppLock, progress: State<Float>, reduced: Boolean) {
+    // Keep the badge anchored when the PIN keyboard slides away during the reveal.
+    val bottom = WindowInsets.ime.getBottom(androidx.compose.ui.platform.LocalDensity.current)
+    val frozenBottom = remember(guard.locked) { bottom }
+    val ime = if (guard.locked) WindowInsets.ime else WindowInsets(bottom = frozenBottom)
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-        Column(Modifier.fillMaxSize().safeDrawingPadding().imePadding().verticalScroll(rememberScrollState())
+        Column(Modifier.fillMaxSize().systemBarsPadding().displayCutoutPadding()
+            .windowInsetsPadding(ime).verticalScroll(rememberScrollState())
             .padding(horizontal = 32.dp, vertical = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterVertically)) {
-            Icon(Icons.Rounded.Lock, null, Modifier.size(56.dp).background(MaterialTheme.colorScheme.primaryContainer,
-                CircleShape).padding(14.dp), tint = MaterialTheme.colorScheme.primary)
-            Text("CrimsonReel", style = MaterialTheme.typography.displaySmall)
-            if (guard.biometrics) BiometricButton(guard, "Unlock with biometrics", automatic = true) { guard.unlock(guard.session) }
-            CredentialEntry(guard, guard.method, false, "Enter your " + guard.method.label) { guard.unlock(guard.session) }
+            UnlockBadge(progress, reduced)
+            Column(
+                modifier = Modifier.graphicsLayer {
+                    val fade = if (reduced) 0f else unlockPhase(progress.value, 0f, 0.42f)
+                    alpha = 1f - fade
+                    translationY = 6.dp.toPx() * fade
+                },
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                Text("CrimsonReel", style = MaterialTheme.typography.displaySmall)
+                if (guard.biometrics) BiometricButton(guard, "Unlock with biometrics", automatic = true) {
+                    guard.unlock(guard.session)
+                }
+                CredentialEntry(guard, guard.method, false, "Enter your " + guard.method.label, unlocking = true) {
+                    guard.unlock(guard.session)
+                }
+            }
         }
     }
 }

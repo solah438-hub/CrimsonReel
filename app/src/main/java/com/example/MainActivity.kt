@@ -5,7 +5,7 @@ import android.graphics.Color
 import android.os.Bundle
 import androidx.fragment.app.FragmentActivity
 import android.view.WindowManager
-import com.example.ui.screens.UnlockScreen
+import com.example.ui.screens.UnlockGate
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -53,9 +53,7 @@ class MainActivity : FragmentActivity() {
                     lockScreenRendered = locked
                     if (locked == guard.locked) window.decorView.alpha = 1f
                 }
-                if (locked) {
-                    UnlockScreen(guard)
-                } else {
+                UnlockGate(guard, reduced = appInstance.options.reduced == 1) {
                     com.example.ui.screens.FolderChooser(firstRun = true)
                     if (appInstance.options.folderChosen == 1) com.example.ui.screens.UpdateNotice()
                     CrimsonReelRoot(
