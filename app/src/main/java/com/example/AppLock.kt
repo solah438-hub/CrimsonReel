@@ -85,6 +85,13 @@ class AppLock(private val context: Context) {
         locked = enabled
     }
 
+    fun lockAfterInactivity() {
+        if (!enabled) return
+        lock()
+        // Wait for a deliberate unlock or the next visit before scanning again.
+        promptedSession = epoch
+    }
+
     fun unlock(expectedSession: Int) {
         if (visible > 0 && epoch == expectedSession) locked = false
     }

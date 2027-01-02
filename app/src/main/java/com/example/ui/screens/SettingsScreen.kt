@@ -140,6 +140,16 @@ fun SettingsScreen(
             // Playback Section
             if (section == "Playback") item {
                 SettingsGroupCard(title = stringResource(R.string.settings_section_playback)) {
+                    val minutes = listOf(1, 2, 5, 10, 15, 30, 60, 0)
+                    Choices("Still watching? Ask after a pause", minutes.indexOf(options.pauseMinutes),
+                        minutes.map { if (it == 0) "Never" else "$it min" }) {
+                        options.pauseMinutes = minutes[it]
+                    }
+                    Text("The screen stays on while the player is open. If you don’t answer within 30 seconds, " +
+                        "the video closes and your progress is saved. " +
+                        if (app.appLock.enabled) "CrimsonReel locks immediately." else "Android’s screen timeout takes over.",
+                        style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(16.dp))
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     SettingsToggleRow(
                         title = stringResource(R.string.settings_autoplay),
                         subtitle = stringResource(R.string.settings_autoplay_desc),

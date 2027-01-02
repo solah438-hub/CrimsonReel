@@ -24,6 +24,19 @@ class LockSessionTest {
         return AppLock(context)
     }
 
+    @Test fun unattendedPlayerLocksWithoutImmediatelyScanning() {
+        val gate = guard(300)
+        gate.enter()
+        gate.unlock(gate.session)
+        gate.changeBiometrics(true)
+        gate.lockAfterInactivity()
+        assertTrue(gate.locked)
+        assertFalse(gate.claimAutomaticPrompt(gate.session))
+        gate.leave(false)
+        gate.enter()
+        assertTrue(gate.claimAutomaticPrompt(gate.session))
+    }
+
     @Test fun automaticPromptRunsOncePerLockedVisit() {
         val gate = guard(0)
         gate.enter()

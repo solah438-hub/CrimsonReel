@@ -26,6 +26,12 @@ CrimsonReel is an Android player for downloaded videos, gallery clips and suppor
 | **Appearance** | Choose Midnight Slate, AMOLED black, Ocean or Iris. Switch between a list and adjustable grids, or reduce motion. |
 | **Player** | Practice gestures, change speed, adjust audio sync and move through your queue. |
 
+## Headphones and screen timeout
+
+- While the player is open, use your headphones’ play/pause gesture or button. Supported volume controls adjust media volume. Closing the player or leaving the app releases playback controls.
+- The player keeps the screen awake. Under **Settings → Playback**, choose when to ask **Still watching?** after a pause. The default is 5 minutes. Choose **Never** to keep the screen awake indefinitely.
+- Select **Keep paused** to restart the timer or resume playback from your headphones. After 30 seconds without a response, CrimsonReel saves your place and closes the video. With app lock enabled, the app locks immediately. Otherwise Android’s usual screen timeout applies.
+
 ## App lock and quick sharing
 
 - Go to **Settings → Security** to set a 4–12 digit PIN or a pattern with at least four dots. Confirm it twice. When biometrics are enabled, the Android prompt opens automatically on each locked visit. Cancel to use your PIN or pattern, or tap the biometric button to retry.

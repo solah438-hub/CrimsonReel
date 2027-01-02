@@ -29,6 +29,7 @@ class Options(context: Context) {
     var reduced by saved("reduced", 0)
     var quality by saved("quality", 0)
     var wifi by saved("wifi", 0)
+    var pauseMinutes by saved("pauseMinutes", 5)
     var tutorial by saved("tutorial", 1)
     var history by saved("history", 0)
 }

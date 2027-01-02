@@ -236,6 +236,34 @@ fun PlayerScreen(
 
     BackHandler { exitPlayer() }
 
+    val guard = com.example.reelApp().appLock
+    if (!hasExited && options.tutorial != 1 && !uiState.isPlaying &&
+        options.pauseMinutes > 0 && uiState.upNextCountdownSec == null) {
+        androidx.compose.runtime.key(uiState.currentVideo?.id, uiState.positionMs) {
+            PauseTimeout(options.pauseMinutes, guard.enabled, onClose = { exitPlayer() }) {
+                if (playerController.exoPlayer?.isPlaying != true && !hasExited) {
+                    exitPlayer()
+                    guard.lockAfterInactivity()
+                }
+            }
+        }
+    }
+
+    val controlledPlayer = playerController.exoPlayer
+    if (!hasExited && options.tutorial != 1 && controlledPlayer != null) {
+        androidx.lifecycle.compose.LifecycleStartEffect(controlledPlayer, activity) {
+            val previousStream = activity?.volumeControlStream
+            activity?.volumeControlStream = AudioManager.STREAM_MUSIC
+            val controls = com.example.media.HeadsetControls(
+                context, controlledPlayer, playerController::cancelCountdown
+            )
+            onStopOrDispose {
+                controls.close()
+                if (previousStream != null) activity.volumeControlStream = previousStream
+            }
+        }
+    }
+
     // Immersive dark system bars + keep screen on during playback
     DisposableEffect(activity) {
         val window = activity?.window
