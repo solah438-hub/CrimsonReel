@@ -1,3 +1,3 @@
-- Resume playback directly from the Still watching? prompt. Keep paused and Close video are still available.
-- See what changed in your installed version and preview the next release in Settings → Updates.
-- Follow the download with a live progress ring, then see verification and the handoff to Android’s installer.
+- New Aurora theme with mint accents, a mountain observatory and a coastal lighthouse. Choose it in Settings → Appearance.
+- Watch the northern lights drift and stars shimmer as you browse. The scenes blend when you switch sections.
+- Turn on Reduce motion for still illustrations. Your existing theme stays selected after updating.

@@ -2,6 +2,8 @@
 
 package com.example.ui.screens
 
+import com.example.ui.theme.pageBackground
+
 import com.example.ui.components.origin
 import com.example.ui.components.LocalPlayerMotion
 import com.example.ui.components.rememberOrigin
@@ -90,7 +92,7 @@ fun PlaylistsScreen(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
+            .pageBackground()
     ) {
         LazyColumn(
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 164.dp + navBarBottom),
@@ -297,7 +299,7 @@ fun PlaylistDetailScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
+            .pageBackground()
     ) {
         Row(
             modifier = Modifier

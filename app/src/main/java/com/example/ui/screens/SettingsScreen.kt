@@ -2,6 +2,8 @@
 
 package com.example.ui.screens
 
+import com.example.ui.theme.pageBackground
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -108,13 +110,13 @@ fun SettingsScreen(
         LazyColumn(
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 104.dp + navBarBottom),
             verticalArrangement = Arrangement.spacedBy(14.dp),
-            modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)
+            modifier = Modifier.fillMaxSize().pageBackground()
         ) {
             item { SettingsHeading(section) { page = "" } }
             if (section.isEmpty()) item { SettingsHome { page = it } }
             if (section == "Appearance") item {
                 SettingsGroupCard("Theme and library") {
-                    Choices("Color theme", options.theme, listOf("Midnight", "AMOLED black", "Ocean", "Iris")) { options.theme = it }
+                    Choices("Color theme", options.theme, listOf("Midnight", "AMOLED black", "Ocean", "Iris", "Aurora")) { options.theme = it }
                     Choices("Library layout", options.columns, listOf("Auto", "List", "2 columns", "3 columns", "4 columns")) { options.columns = it }
                     SettingsToggleRow("Reduce motion", "Use fades in place of slides and bouncing icons.",
                         options.reduced == 1, { options.reduced = if (it) 1 else 0 }, "reduce_motion")

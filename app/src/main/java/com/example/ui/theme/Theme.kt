@@ -63,6 +63,16 @@ fun CrimsonReelTheme(content: @Composable () -> Unit) {
         3 -> CrimsonReelColorScheme.copy(primary = Color(0xffc7a8ff), primaryContainer = Color(0xff412964),
             onPrimaryContainer = Color(0xfff2e4ff), onPrimary = Color(0xff211032),
             background = Color(0xff100b19), surfaceContainerLow = Color(0xff21182d))
+        AURORA -> CrimsonReelColorScheme.copy(
+            primary = Color(0xff84efc5), onPrimary = Color(0xff002f28),
+            primaryContainer = Color(0xff125248), onPrimaryContainer = Color(0xffbaffdf),
+            secondary = Color(0xff8cdde7), secondaryContainer = Color(0xff154050),
+            tertiary = Color(0xffffd49a), background = Color(0xff03131e),
+            surface = Color(0xff092431), surfaceVariant = Color(0xff143441),
+            surfaceContainerLowest = Color(0xff041721), surfaceContainerLow = Color(0xee0a2230),
+            surfaceContainer = Color(0xff10313e), surfaceContainerHigh = Color(0xff173d49),
+            surfaceContainerHighest = Color(0xff214955), onSurfaceVariant = Color(0xffc0dcd9),
+            outline = Color(0xff386064), outlineVariant = Color(0xff214450))
         else -> CrimsonReelColorScheme
     }
     MaterialTheme(

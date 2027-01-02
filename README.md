@@ -23,7 +23,7 @@ CrimsonReel is an Android player for downloaded videos, gallery clips and suppor
 | **Continue Watching** | Swipe through unfinished videos and resume with a tap. |
 | **Favorites · Watch Later** | Save a video to either collection or both from its action menu. |
 | **Bulk actions** | Long-press a video, select more or select all results, then organize them, reset positions or remove library entries. |
-| **Appearance** | Choose Midnight Slate, AMOLED black, Ocean or Iris. Switch between a list and adjustable grids, or reduce motion. |
+| **Appearance** | Choose Midnight Slate, AMOLED black, Ocean, Iris or Aurora. Switch between a list and adjustable grids, or reduce motion. |
 | **Player** | Practice gestures, change speed, adjust audio sync and move through your queue. |
 
 ## Headphones and screen timeout

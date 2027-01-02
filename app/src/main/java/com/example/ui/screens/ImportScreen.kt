@@ -2,6 +2,8 @@
 
 package com.example.ui.screens
 
+import com.example.ui.theme.pageBackground
+
 import android.Manifest
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -138,7 +140,7 @@ fun ImportScreen(
         verticalArrangement = Arrangement.spacedBy(14.dp),
         modifier = modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
+            .pageBackground()
     ) {
         item {
             Column {

@@ -289,6 +289,12 @@ fun CrimsonReelRoot(
             .background(MaterialTheme.colorScheme.background)
     ) {
         val useRail = maxWidth >= 600.dp
+        if (com.example.reelApp().options.theme == com.example.ui.theme.AURORA) {
+            com.example.ui.theme.AuroraBackdrop(
+                coast = selectedTabIndex == 1 || selectedTabIndex == 3,
+                animate = !reduced && !isPlayerRoute
+            )
+        }
 
         // Full-bleed content layer (renders behind the transparent floating pill nav!)
         Row(

@@ -2,6 +2,8 @@
 
 package com.example.ui.screens
 
+import com.example.ui.theme.pageBackground
+
 import com.example.data.repo.isManagedDownload
 import androidx.compose.foundation.selection.toggleable
 import com.example.ui.components.origin
@@ -188,7 +190,7 @@ fun LibraryScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
+            .pageBackground()
     ) {
         // Header or Selection Contextual Bar
         AnimatedContent(

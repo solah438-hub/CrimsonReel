@@ -1,6 +1,6 @@
 # Updating CrimsonReel
 
-Version 1.2.4 has versionCode 11 and uses the same release certificate as the 1.0.1 phone build. The original AI Studio 1.0 APK used a different signing key. Keep a backup before moving any other device from that original build.
+Version 1.2.5 has versionCode 12 and uses the same release certificate as the 1.0.1 phone build. The original AI Studio 1.0 APK used a different signing key. Keep a backup before moving any other device from that original build.
 
 ## Build on this Windows account
 
@@ -23,7 +23,7 @@ Create a release from a clean main branch after building and testing the signed 
 
 ```powershell
 git push origin main
-gh release create v1.2.4 dist/CrimsonReel.apk --target (git rev-parse HEAD) --title "CrimsonReel 1.2.4" --notes-file app/src/main/res/raw/changelog.txt
+gh release create v1.2.5 dist/CrimsonReel.apk --target (git rev-parse HEAD) --title "CrimsonReel 1.2.5" --notes-file app/src/main/res/raw/changelog.txt
 ```
 
 The app reads the latest published stable GitHub release. Drafts, prereleases and ordinary commits do not trigger an update. Keep the signing key on the trusted build machine.
